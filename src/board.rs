@@ -27,16 +27,6 @@ impl Board {
         let position = sq.index();
         self.squares[position]
     }
-
-    pub fn get_at(&self, square: &str) -> Option<Piece> {
-        let sq = Square::parse(square)?;
-        self.get(sq)
-    }
-
-    pub fn set_at(&mut self, square: &str, piece: Piece) {
-        let sq = Square::parse(square).expect("invalid square");
-        self.set(sq, piece);
-    }
 }
 
 impl fmt::Display for Board {
@@ -65,15 +55,15 @@ mod tests {
     #[test]
     fn display_test() {
         let mut test_board = Board::new();
-        test_board.set_at(
-            "e1",
+        test_board.set(
+            Square::parse("e1").unwrap(),
             Piece {
                 kind: Kind::King,
                 color: Color::White,
             },
         );
-        test_board.set_at(
-            "e8",
+        test_board.set(
+            Square::parse("e8").unwrap(),
             Piece {
                 kind: Kind::King,
                 color: Color::Black,
