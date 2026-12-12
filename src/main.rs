@@ -39,21 +39,7 @@ impl Board {
         for rank in (0..8).rev() {
             for file in 0..8 {
                 let letter = match self.get(file, rank) {
-                    Some(value) => {
-                        let figure = match value.kind {
-                            Kind::King => 'K',
-                            Kind::Queen => 'Q',
-                            Kind::Rook => 'R',
-                            Kind::Bishop => 'B',
-                            Kind::Knight => 'N',
-                            Kind::Pawn => 'P',
-                        };
-                        if value.color == Color::Black {
-                            figure.to_ascii_lowercase()
-                        } else {
-                            figure
-                        }
-                    }
+                    Some(value) => value.to_char(),
                     None => '.',
                 };
 
@@ -99,6 +85,44 @@ impl Board {
     }
 }
 
+impl Piece {
+    fn to_char(self) -> char {
+        let figure = match self.kind {
+            Kind::King => 'K',
+            Kind::Queen => 'Q',
+            Kind::Rook => 'R',
+            Kind::Bishop => 'B',
+            Kind::Knight => 'N',
+            Kind::Pawn => 'P',
+        };
+        if self.color == Color::Black {
+            figure.to_ascii_lowercase()
+        } else {
+            figure
+        }
+    }
+
+    fn from_char(c: char) -> Option<Piece> {
+        let color = if c.is_ascii_uppercase() {
+            Color::White
+        } else {
+            Color::Black
+        };
+
+        let kind = match c.to_ascii_uppercase() {
+            'K' => Kind::King,
+            'Q' => Kind::Queen,
+            'R' => Kind::Rook,
+            'B' => Kind::Bishop,
+            'N' => Kind::Knight,
+            'P' => Kind::Pawn,
+            _ => return None,
+        };
+
+        Some(Piece { kind, color })
+    }
+}
+
 fn main() {
     let mut our_board = Board::new();
     our_board.set_at(
@@ -135,5 +159,20 @@ mod tests {
         assert_eq!(Board::parse_square("e"), None);
         assert_eq!(Board::parse_square("e10"), None);
         assert_eq!(Board::parse_square(""), None);
+    }
+
+    #[test]
+    fn valid_char_conversion_test() {
+        for c in "KQRNBPkqrnbp".chars() {
+            let piece = Piece::from_char(c).unwrap();
+            assert_eq!(piece.to_char(), c);
+        }
+    }
+
+    #[test]
+    fn invalid_char_conversion_test() {
+        for c in "xX1 /.".chars() {
+            assert_eq!(Piece::from_char(c), None);
+        }
     }
 }
