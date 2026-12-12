@@ -5,6 +5,9 @@ pub struct Square {
 
 impl Square {
     pub fn new(file: u8, rank: u8) -> Option<Square> {
+        if file > 7 || rank > 7 {
+            return None;
+        }
         Some(Square {
             index: rank * 8 + file,
         })
@@ -43,5 +46,20 @@ mod tests {
         assert_eq!(Square::parse("e"), None);
         assert_eq!(Square::parse("e10"), None);
         assert_eq!(Square::parse(""), None);
+    }
+
+    #[test]
+    fn valid_new_squares() {
+        assert_eq!(Square::new(0, 0).unwrap().index(), 0);
+        assert_eq!(Square::new(7, 7).unwrap().index(), 63);
+        assert_eq!(Square::new(3, 4).unwrap().index(), 35);
+        assert_eq!(Square::new(4, 3).unwrap().index(), 28);
+    }
+
+    #[test]
+    fn invalid_new_squares() {
+        assert_eq!(Square::new(8, 0), None);
+        assert_eq!(Square::new(3, 8), None);
+        assert_eq!(Square::new(8, 8), None);
     }
 }
