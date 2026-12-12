@@ -38,8 +38,7 @@ impl Board {
     fn display(&self) {
         for rank in (0..8).rev() {
             for file in 0..8 {
-                let position = Self::index(file, rank);
-                let letter = match self.squares[position] {
+                let letter = match self.get(file, rank) {
                     Some(value) => {
                         let figure = match value.kind {
                             Kind::King => 'K',
@@ -77,6 +76,19 @@ impl Board {
     fn index(file: usize, rank: usize) -> usize {
         rank * 8 + file
     }
+
+    fn parse(square: &str) -> Option<(usize, usize)> {
+        //Parsing from a1-h8 to 00-77
+
+        match square.as_bytes() {
+            &[file @ b'a'..=b'h', rank @ b'1'..=b'8'] => {
+                let file = (file - b'a') as usize;
+                let rank = (rank - b'1') as usize;
+                Some((file, rank))
+            }
+            _ => None,
+        }
+    }
 }
 
 fn main() {
@@ -98,8 +110,24 @@ fn main() {
         },
     );
     our_board.display();
+}
 
-    println!("{:?}", our_board.get(4, 0));
-    println!("{:?}", our_board.get(4, 2));
-    println!("{:?}", our_board.get(4, 7));
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parse_valid_squares() {
+        assert_eq!(Board::parse("a1"), Some((0, 0)));
+        assert_eq!(Board::parse("h8"), Some((7, 7)));
+        assert_eq!(Board::parse("e4"), Some((4, 3)));
+    }
+
+    #[test]
+    fn parse_invalid_squares() {
+        assert_eq!(Board::parse("z9"), None);
+        assert_eq!(Board::parse("e"), None);
+        assert_eq!(Board::parse("e10"), None);
+        assert_eq!(Board::parse(""), None);
+    }
 }
