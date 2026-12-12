@@ -20,5 +20,6 @@ fn main() {
             color: Color::Black,
         },
     );
-    our_board.display();
+
+    print!("{our_board}");
 }
