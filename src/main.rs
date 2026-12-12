@@ -1,5 +1,6 @@
 mod board;
 mod piece;
+mod square;
 
 use board::Board;
 use piece::{Color, Kind, Piece};
