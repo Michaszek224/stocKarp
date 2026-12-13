@@ -4,20 +4,20 @@ pub struct Square {
 }
 
 impl Square {
-    pub fn new(file: u8, rank: u8) -> Option<Square> {
+    pub fn new(file: usize, rank: usize) -> Option<Square> {
         if file > 7 || rank > 7 {
             return None;
         }
         Some(Square {
-            index: rank * 8 + file,
+            index: (rank * 8 + file) as u8,
         })
     }
 
     pub fn parse(square: &str) -> Option<Square> {
         match square.as_bytes() {
             &[file @ b'a'..=b'h', rank @ b'1'..=b'8'] => {
-                let file = file - b'a';
-                let rank = rank - b'1';
+                let file = (file - b'a') as usize;
+                let rank = (rank - b'1') as usize;
                 Self::new(file, rank)
             }
             _ => None,
