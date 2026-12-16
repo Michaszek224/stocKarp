@@ -1,0 +1,174 @@
+use crate::{board::Board, error::FenError, piece::Color, square::Square};
+
+#[derive(Debug, PartialEq, Eq, Clone, Copy)]
+struct CastlingRights {
+    bits: u8,
+}
+
+#[derive(Debug, PartialEq, Eq, Clone)]
+pub struct Position {
+    board: Board,
+    active_color: Color,
+    castling: CastlingRights,
+    en_passant: Option<Square>,
+    halfmove_clock: u8,
+    fullmove_number: usize,
+}
+
+impl CastlingRights {
+    const WHITE_KINGSIDE: u8 = 0b0001;
+    const WHITE_QUEENSIDE: u8 = 0b0010;
+    const BLACK_KINGSIDE: u8 = 0b0100;
+    const BLACK_QUEENSIDE: u8 = 0b1000;
+
+    fn add(&mut self, bit: u8) {
+        self.bits |= bit
+    }
+
+    fn remove(&mut self) {
+        todo!()
+    }
+
+    fn has(&self, bit: u8) -> bool {
+        self.bits & bit != 0
+    }
+}
+
+impl Position {
+    pub fn from_fen(fen: &str) -> Result<Position, FenError> {
+        //example of fen:
+        //rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1
+        // | position | color | castling | en_passant | halfmove | fullmove |
+        let fields: Vec<&str> = fen.split(" ").collect();
+
+        if fields.len() != 6 {
+            return Err(FenError::WrongFieldNumber {
+                count: fields.len(),
+            });
+        }
+
+        let board = Board::from_placement(fields[0])?;
+
+        let active_color = match fields[1] {
+            "w" => Color::White,
+            "b" => Color::Black,
+            _ => return Err(FenError::InvalidSideToMove),
+        };
+
+        let castling = CastlingRights { bits: 0 };
+        let en_passant = Square::parse("e1");
+        let halfmove_clock = 0;
+        let fullmove_number = 0;
+
+        Ok(Position {
+            board,
+            active_color,
+            castling,
+            en_passant,
+            halfmove_clock,
+            fullmove_number,
+        })
+    }
+}
+
+#[cfg(test)]
+mod test {
+    use super::*;
+
+    mod reading_castling_rights {
+        use super::*;
+
+        #[test]
+        fn correct_white_kingside() {
+            let white_kingside = CastlingRights { bits: 0b0001 };
+            assert!(white_kingside.has(CastlingRights::WHITE_KINGSIDE))
+        }
+
+        #[test]
+        fn correct_white_queenside() {
+            let white_queenside = CastlingRights { bits: 0b0011 };
+            assert!(white_queenside.has(CastlingRights::WHITE_QUEENSIDE))
+        }
+
+        #[test]
+        fn correct_black_kingside() {
+            let black_kingside = CastlingRights { bits: 0b0100 };
+            assert!(black_kingside.has(CastlingRights::BLACK_KINGSIDE))
+        }
+
+        #[test]
+        fn correct_black_queenside() {
+            let black_queenside = CastlingRights { bits: 0b1000 };
+            assert!(black_queenside.has(CastlingRights::BLACK_QUEENSIDE))
+        }
+
+        #[test]
+        fn invalid_black_queenside() {
+            let black_queenside = CastlingRights { bits: 0b1000 };
+            assert!(!black_queenside.has(CastlingRights::WHITE_QUEENSIDE))
+        }
+
+        #[test]
+        fn invalid_white_queenside() {
+            let white_queenside = CastlingRights { bits: 0b1101 };
+            assert!(!white_queenside.has(CastlingRights::WHITE_QUEENSIDE))
+        }
+    }
+
+    mod adding_castling_rights {
+        use super::*;
+
+        #[test]
+        fn add_first_right() {
+            let mut rights = CastlingRights { bits: 0 };
+            rights.add(CastlingRights::BLACK_QUEENSIDE);
+            assert_eq!(rights.bits, CastlingRights::BLACK_QUEENSIDE)
+        }
+
+        #[test]
+        fn add_two_rights() {
+            let mut rights = CastlingRights { bits: 0 };
+            rights.add(CastlingRights::BLACK_QUEENSIDE);
+            rights.add(CastlingRights::WHITE_QUEENSIDE);
+            assert_eq!(rights.bits, 0b1010)
+        }
+    }
+
+    mod active_color {
+        use super::*;
+
+        #[test]
+        fn white_to_move() {
+            let posistion =
+                Position::from_fen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
+            assert_eq!(posistion.unwrap().active_color, Color::White)
+        }
+
+        #[test]
+        fn black_to_move() {
+            let posistion =
+                Position::from_fen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 1");
+            assert_eq!(posistion.unwrap().active_color, Color::Black)
+        }
+
+        #[test]
+        fn invalid_side_to_move() {
+            let posistion =
+                Position::from_fen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR f KQkq - 0 1");
+            assert_eq!(posistion, Err(FenError::InvalidSideToMove))
+        }
+    }
+
+    #[test]
+    fn invalid_field_number() {
+        let posistion = Position::from_fen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR");
+        assert_eq!(posistion, Err(FenError::WrongFieldNumber { count: 1 }))
+    }
+
+    #[test]
+    fn invalid_board_in_fen() {
+        let posistion =
+            Position::from_fen("rbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
+        assert_eq!(posistion, Err(FenError::TooShortRank { rank: 0 }))
+    }
+}

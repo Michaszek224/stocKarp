@@ -1,18 +1,11 @@
 use std::fmt;
 
+use crate::error::FenError;
 use crate::piece::Piece;
 use crate::square::Square;
 
 ///rank -> index of FEN segment (0 = first segment = 8th rank)
-#[derive(Debug, PartialEq, Eq)]
-pub enum FenError {
-    WrongRankNumber { count: usize },
-    InvalidChar { c: char, rank: usize },
-    TooShortRank { rank: usize },
-    TooLongRank { rank: usize },
-}
-
-/// file 0 = a. rank 0 = first row (whites)
+///file 0 = a. rank 0 = first row (whites)
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Board {
     squares: [Option<Piece>; 64],
@@ -25,7 +18,7 @@ impl Board {
         }
     }
 
-    pub fn from_fen(placement: &str) -> Result<Board, FenError> {
+    pub fn from_placement(placement: &str) -> Result<Board, FenError> {
         let mut our_board = Board::new();
         let ranks: Vec<&str> = placement.split('/').collect();
         if ranks.len() != 8 {
@@ -120,7 +113,7 @@ mod tests {
 
         #[test]
         fn correct_direction() {
-            let fen_board = Board::from_fen("8/8/8/8/8/8/8/K7").unwrap();
+            let fen_board = Board::from_placement("8/8/8/8/8/8/8/K7").unwrap();
 
             assert_eq!(
                 fen_board.get(Square::parse("a1").unwrap()),
@@ -130,7 +123,7 @@ mod tests {
 
         #[test]
         fn correct_column() {
-            let fen_board = Board::from_fen("8/8/8/8/8/8/8/7K").unwrap();
+            let fen_board = Board::from_placement("8/8/8/8/8/8/8/7K").unwrap();
 
             assert_eq!(
                 fen_board.get(Square::parse("h1").unwrap()),
@@ -140,7 +133,7 @@ mod tests {
 
         #[test]
         fn correct_spacing_pieces() {
-            let fen_board = Board::from_fen("8/8/8/8/8/8/8/3K4").unwrap();
+            let fen_board = Board::from_placement("8/8/8/8/8/8/8/3K4").unwrap();
 
             assert_eq!(
                 fen_board.get(Square::parse("d1").unwrap()),
@@ -150,7 +143,7 @@ mod tests {
 
         #[test]
         fn correct_two_kings() {
-            let fen_board = Board::from_fen("4k3/8/8/8/8/8/8/4K3").unwrap();
+            let fen_board = Board::from_placement("4k3/8/8/8/8/8/8/4K3").unwrap();
 
             assert_eq!(
                 fen_board.get(Square::parse("e1").unwrap()),
@@ -164,7 +157,8 @@ mod tests {
 
         #[test]
         fn correct_start_position() {
-            let fen_board = Board::from_fen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR").unwrap();
+            let fen_board =
+                Board::from_placement("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR").unwrap();
 
             assert_eq!(
                 fen_board.to_string(),
@@ -182,7 +176,7 @@ mod tests {
         #[test]
         fn too_small_rank_count() {
             assert_eq!(
-                Board::from_fen("8/8/8/8/8/8/8"),
+                Board::from_placement("8/8/8/8/8/8/8"),
                 Err(FenError::WrongRankNumber { count: 7 })
             );
         }
@@ -190,7 +184,7 @@ mod tests {
         #[test]
         fn too_big_rank_count() {
             assert_eq!(
-                Board::from_fen("8/8/8/8/8/8/8/8/8"),
+                Board::from_placement("8/8/8/8/8/8/8/8/8"),
                 Err(FenError::WrongRankNumber { count: 9 })
             );
         }
@@ -198,7 +192,7 @@ mod tests {
         #[test]
         fn short_rank() {
             assert_eq!(
-                Board::from_fen("7/8/8/8/8/8/8/8"),
+                Board::from_placement("7/8/8/8/8/8/8/8"),
                 Err(FenError::TooShortRank { rank: 0 })
             );
         }
@@ -206,7 +200,7 @@ mod tests {
         #[test]
         fn long_rank_char() {
             assert_eq!(
-                Board::from_fen("ppppppppp/8/8/8/8/8/8/8"),
+                Board::from_placement("ppppppppp/8/8/8/8/8/8/8"),
                 Err(FenError::TooLongRank { rank: 0 })
             );
         }
@@ -214,7 +208,7 @@ mod tests {
         #[test]
         fn long_rank_number() {
             assert_eq!(
-                Board::from_fen("p8/8/8/8/8/8/8/8"),
+                Board::from_placement("p8/8/8/8/8/8/8/8"),
                 Err(FenError::TooLongRank { rank: 0 })
             );
         }
@@ -222,7 +216,7 @@ mod tests {
         #[test]
         fn invalid_char() {
             assert_eq!(
-                Board::from_fen("rnbqxbnr/8/8/8/8/8/8/8"),
+                Board::from_placement("rnbqxbnr/8/8/8/8/8/8/8"),
                 Err(FenError::InvalidChar { c: 'x', rank: 0 })
             );
         }
@@ -230,7 +224,7 @@ mod tests {
         #[test]
         fn number_9_in_rank() {
             assert_eq!(
-                Board::from_fen("9/8/8/8/8/8/8/8"),
+                Board::from_placement("9/8/8/8/8/8/8/8"),
                 Err(FenError::InvalidChar { c: '9', rank: 0 })
             );
         }
@@ -238,7 +232,7 @@ mod tests {
         #[test]
         fn number_0_in_rank() {
             assert_eq!(
-                Board::from_fen("08/8/8/8/8/8/8/8"),
+                Board::from_placement("08/8/8/8/8/8/8/8"),
                 Err(FenError::InvalidChar { c: '0', rank: 0 })
             );
         }
