@@ -6,4 +6,5 @@ pub enum FenError {
     TooLongRank { rank: usize },
     InvalidSideToMove,
     WrongFieldNumber { count: usize },
+    InvalidCastling,
 }

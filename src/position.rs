@@ -55,7 +55,24 @@ impl Position {
             _ => return Err(FenError::InvalidSideToMove),
         };
 
-        let castling = CastlingRights { bits: 0 };
+        let mut castling = CastlingRights { bits: 0 };
+
+        if fields[2] != "-" {
+            if fields[2].is_empty() {
+                return Err(FenError::InvalidCastling);
+            }
+            for c in fields[2].chars() {
+                let bit = match c {
+                    'K' => CastlingRights::WHITE_KINGSIDE,
+                    'k' => CastlingRights::BLACK_KINGSIDE,
+                    'Q' => CastlingRights::WHITE_QUEENSIDE,
+                    'q' => CastlingRights::BLACK_QUEENSIDE,
+                    _ => return Err(FenError::InvalidCastling),
+                };
+                castling.add(bit);
+            }
+        }
+
         let en_passant = Square::parse("e1");
         let halfmove_clock = 0;
         let fullmove_number = 0;
@@ -131,6 +148,52 @@ mod test {
             rights.add(CastlingRights::BLACK_QUEENSIDE);
             rights.add(CastlingRights::WHITE_QUEENSIDE);
             assert_eq!(rights.bits, 0b1010)
+        }
+    }
+
+    mod castling_rights_from_fen {
+        use super::*;
+
+        #[test]
+        fn all_four_rights() {
+            let posistion =
+                Position::from_fen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
+            assert_eq!(posistion.unwrap().castling.bits, 0b1111)
+        }
+
+        #[test]
+        fn only_kingside_rights() {
+            let posistion =
+                Position::from_fen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w Kk - 0 1");
+            assert_eq!(posistion.unwrap().castling.bits, 0b0101)
+        }
+
+        #[test]
+        fn no_rights() {
+            let posistion =
+                Position::from_fen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w - - 0 1");
+            assert_eq!(posistion.unwrap().castling.bits, 0b0000)
+        }
+
+        #[test]
+        fn invalid_rights() {
+            let posistion =
+                Position::from_fen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkx - 0 1");
+            assert_eq!(posistion, Err(FenError::InvalidCastling))
+        }
+
+        #[test]
+        fn invalid_rights_with_dash() {
+            let posistion =
+                Position::from_fen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w K- - 0 1");
+            assert_eq!(posistion, Err(FenError::InvalidCastling))
+        }
+
+        #[test]
+        fn empty_rights_without_dash() {
+            let posistion =
+                Position::from_fen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w  - 0 1");
+            assert_eq!(posistion, Err(FenError::InvalidCastling))
         }
     }
 
