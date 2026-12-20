@@ -8,4 +8,6 @@ pub enum FenError {
     WrongFieldNumber { count: usize },
     InvalidCastling,
     InvalidEnPassant,
+    InvalidHalfmoveClock,
+    InvalidFullmoveNumber,
 }

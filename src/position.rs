@@ -78,8 +78,12 @@ impl Position {
             square => Some(Square::parse(square).ok_or(FenError::InvalidEnPassant)?),
         };
 
-        let halfmove_clock = 0;
-        let fullmove_number = 0;
+        let halfmove_clock = fields[4]
+            .parse::<u8>()
+            .map_err(|_| FenError::InvalidHalfmoveClock)?;
+        let fullmove_number = fields[5]
+            .parse::<usize>()
+            .map_err(|_| FenError::InvalidFullmoveNumber)?;
 
         Ok(Position {
             board,
@@ -248,6 +252,33 @@ mod test {
             let position =
                 Position::from_fen("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq z9 0 1");
             assert_eq!(position, Err(FenError::InvalidEnPassant));
+        }
+    }
+
+    mod clocks {
+        use super::*;
+
+        #[test]
+        fn correct_clocks() {
+            let position =
+                Position::from_fen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 1 11")
+                    .unwrap();
+            assert_eq!(position.halfmove_clock, 1);
+            assert_eq!(position.fullmove_number, 11);
+        }
+
+        #[test]
+        fn incorrect_halfmove() {
+            let position =
+                Position::from_fen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - a 11");
+            assert_eq!(position, Err(FenError::InvalidHalfmoveClock));
+        }
+
+        #[test]
+        fn incorrect_fullmove() {
+            let position =
+                Position::from_fen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 1 a");
+            assert_eq!(position, Err(FenError::InvalidFullmoveNumber));
         }
     }
 
