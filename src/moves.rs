@@ -1,3 +1,5 @@
+use std::fmt;
+
 use crate::{piece::Kind, square::Square};
 
 #[derive(Debug, PartialEq, Eq, Copy, Clone)]
@@ -25,6 +27,20 @@ impl Move {
             to,
             promotion,
         })
+    }
+}
+
+impl fmt::Display for Move {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        let promotion = match self.promotion {
+            Some(Kind::Queen) => "q",
+            Some(Kind::Rook) => "r",
+            Some(Kind::Knight) => "n",
+            Some(Kind::Bishop) => "b",
+            Some(Kind::King | Kind::Pawn) => unreachable!(),
+            None => "",
+        };
+        write!(f, "{}{}{}", self.from, self.to, promotion)
     }
 }
 
@@ -68,6 +84,13 @@ mod tests {
     fn invalid_move() {
         for input in ["", "e2", "e2e9", "e7e8k", "e2e4qq"] {
             assert_eq!(Move::parse(input), None, "input: {input}");
+        }
+    }
+
+    #[test]
+    fn display_correct() {
+        for input in ["e2e4", "e7e8q", "a7a8r", "h2h1b", "c7c8n"] {
+            assert_eq!(Move::parse(input).unwrap().to_string(), input);
         }
     }
 }

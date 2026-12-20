@@ -41,9 +41,7 @@ impl Square {
 
 impl fmt::Display for Square {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        write!(f, "{}", (self.file() + b'a') as char)?;
-        write!(f, "{}", self.rank() + 1)?;
-        Ok(())
+        write!(f, "{}{}", (self.file() + b'a') as char, self.rank() + 1)
     }
 }
 
