@@ -1,4 +1,5 @@
 use crate::{board::Board, error::FenError, piece::Color, square::Square};
+use std::fmt;
 
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
 struct CastlingRights {
@@ -25,12 +26,28 @@ impl CastlingRights {
         self.bits |= bit
     }
 
-    fn remove(&mut self) {
-        todo!()
-    }
-
     fn has(&self, bit: u8) -> bool {
         self.bits & bit != 0
+    }
+
+    fn parse(field: &str) -> Result<CastlingRights, FenError> {
+        let mut castling = CastlingRights { bits: 0 };
+        if field != "-" {
+            if field.is_empty() {
+                return Err(FenError::InvalidCastling);
+            }
+            for c in field.chars() {
+                let bit = match c {
+                    'K' => CastlingRights::WHITE_KINGSIDE,
+                    'k' => CastlingRights::BLACK_KINGSIDE,
+                    'Q' => CastlingRights::WHITE_QUEENSIDE,
+                    'q' => CastlingRights::BLACK_QUEENSIDE,
+                    _ => return Err(FenError::InvalidCastling),
+                };
+                castling.add(bit);
+            }
+        }
+        Ok(castling)
     }
 }
 
@@ -55,23 +72,7 @@ impl Position {
             _ => return Err(FenError::InvalidSideToMove),
         };
 
-        let mut castling = CastlingRights { bits: 0 };
-
-        if fields[2] != "-" {
-            if fields[2].is_empty() {
-                return Err(FenError::InvalidCastling);
-            }
-            for c in fields[2].chars() {
-                let bit = match c {
-                    'K' => CastlingRights::WHITE_KINGSIDE,
-                    'k' => CastlingRights::BLACK_KINGSIDE,
-                    'Q' => CastlingRights::WHITE_QUEENSIDE,
-                    'q' => CastlingRights::BLACK_QUEENSIDE,
-                    _ => return Err(FenError::InvalidCastling),
-                };
-                castling.add(bit);
-            }
-        }
+        let castling = CastlingRights::parse(fields[2])?;
 
         let en_passant = match fields[3] {
             "-" => None,
@@ -93,6 +94,18 @@ impl Position {
             halfmove_clock,
             fullmove_number,
         })
+    }
+}
+
+impl fmt::Display for Position {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "{}", self.board)?;
+        match self.active_color {
+            Color::Black => writeln!(f, "Black to move")?,
+            Color::White => writeln!(f, "White to move")?,
+        }
+
+        Ok(())
     }
 }
 

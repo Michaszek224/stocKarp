@@ -4,11 +4,11 @@ mod piece;
 mod position;
 mod square;
 
-use board::Board;
+use crate::position::Position;
 
 fn main() {
-    let fen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR";
-    let fen_board = Board::from_placement(fen).expect("Invalid fen");
+    let fen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+    let fen_board = Position::from_fen(fen).expect("Invalid FEN");
 
     print!("{fen_board}");
 }
