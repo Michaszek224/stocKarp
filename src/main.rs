@@ -1,5 +1,6 @@
 mod board;
 mod error;
+mod moves;
 mod piece;
 mod position;
 mod square;

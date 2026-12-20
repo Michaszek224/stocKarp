@@ -1,3 +1,5 @@
+use std::fmt;
+
 #[derive(Debug, PartialEq, Eq, Copy, Clone)]
 pub struct Square {
     index: u8,
@@ -24,8 +26,24 @@ impl Square {
         }
     }
 
+    pub fn file(&self) -> u8 {
+        self.index % 8
+    }
+
+    pub fn rank(&self) -> u8 {
+        self.index / 8
+    }
+
     pub fn index(self) -> usize {
         self.index as usize
+    }
+}
+
+impl fmt::Display for Square {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "{}", (self.file() + b'a') as char)?;
+        write!(f, "{}", self.rank() + 1)?;
+        Ok(())
     }
 }
 
@@ -61,5 +79,24 @@ mod tests {
         assert_eq!(Square::new(8, 0), None);
         assert_eq!(Square::new(3, 8), None);
         assert_eq!(Square::new(8, 8), None);
+    }
+
+    #[test]
+    fn display_correct() {
+        for s in ["a1", "e3", "h8", "a8", "h1"] {
+            assert_eq!(Square::parse(s).unwrap().to_string(), s);
+        }
+    }
+
+    #[test]
+    fn file_correct() {
+        let s = Square::parse("e4").unwrap();
+        assert_eq!(s.file(), 4);
+    }
+
+    #[test]
+    fn rank_correct() {
+        let s = Square::parse("e4").unwrap();
+        assert_eq!(s.rank(), 3);
     }
 }
