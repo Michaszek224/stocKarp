@@ -7,4 +7,5 @@ pub enum FenError {
     InvalidSideToMove,
     WrongFieldNumber { count: usize },
     InvalidCastling,
+    InvalidEnPassant,
 }

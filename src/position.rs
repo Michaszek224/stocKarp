@@ -73,7 +73,11 @@ impl Position {
             }
         }
 
-        let en_passant = Square::parse("e1");
+        let en_passant = match fields[3] {
+            "-" => None,
+            square => Some(Square::parse(square).ok_or(FenError::InvalidEnPassant)?),
+        };
+
         let halfmove_clock = 0;
         let fullmove_number = 0;
 
@@ -219,6 +223,31 @@ mod test {
             let posistion =
                 Position::from_fen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR f KQkq - 0 1");
             assert_eq!(posistion, Err(FenError::InvalidSideToMove))
+        }
+    }
+
+    mod en_passant {
+        use super::*;
+
+        #[test]
+        fn no_en_passant_correct() {
+            let position =
+                Position::from_fen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
+            assert_eq!(position.unwrap().en_passant, None)
+        }
+
+        #[test]
+        fn correct_en_passant() {
+            let position =
+                Position::from_fen("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1");
+            assert_eq!(position.unwrap().en_passant, Square::parse("e3"))
+        }
+
+        #[test]
+        fn incorrect_en_passant() {
+            let position =
+                Position::from_fen("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq z9 0 1");
+            assert_eq!(position, Err(FenError::InvalidEnPassant));
         }
     }
 
