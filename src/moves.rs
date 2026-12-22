@@ -4,9 +4,9 @@ use crate::{piece::Kind, square::Square};
 
 #[derive(Debug, PartialEq, Eq, Copy, Clone)]
 pub struct Move {
-    from: Square,
-    to: Square,
-    promotion: Option<Kind>,
+    pub from: Square,
+    pub to: Square,
+    pub promotion: Option<Kind>,
 }
 
 impl Move {

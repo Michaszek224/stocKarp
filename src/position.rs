@@ -95,6 +95,14 @@ impl Position {
             fullmove_number,
         })
     }
+
+    pub fn board(&self) -> &Board {
+        &self.board
+    }
+
+    pub fn active_color(&self) -> Color {
+        self.active_color
+    }
 }
 
 impl fmt::Display for Position {
@@ -110,7 +118,9 @@ impl fmt::Display for Position {
 }
 
 #[cfg(test)]
-mod test {
+mod tests {
+    use crate::piece::{Kind, Piece};
+
     use super::*;
 
     mod reading_castling_rights {
@@ -177,44 +187,44 @@ mod test {
 
         #[test]
         fn all_four_rights() {
-            let posistion =
+            let position =
                 Position::from_fen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
-            assert_eq!(posistion.unwrap().castling.bits, 0b1111)
+            assert_eq!(position.unwrap().castling.bits, 0b1111)
         }
 
         #[test]
         fn only_kingside_rights() {
-            let posistion =
+            let position =
                 Position::from_fen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w Kk - 0 1");
-            assert_eq!(posistion.unwrap().castling.bits, 0b0101)
+            assert_eq!(position.unwrap().castling.bits, 0b0101)
         }
 
         #[test]
         fn no_rights() {
-            let posistion =
+            let position =
                 Position::from_fen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w - - 0 1");
-            assert_eq!(posistion.unwrap().castling.bits, 0b0000)
+            assert_eq!(position.unwrap().castling.bits, 0b0000)
         }
 
         #[test]
         fn invalid_rights() {
-            let posistion =
+            let position =
                 Position::from_fen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkx - 0 1");
-            assert_eq!(posistion, Err(FenError::InvalidCastling))
+            assert_eq!(position, Err(FenError::InvalidCastling))
         }
 
         #[test]
         fn invalid_rights_with_dash() {
-            let posistion =
+            let position =
                 Position::from_fen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w K- - 0 1");
-            assert_eq!(posistion, Err(FenError::InvalidCastling))
+            assert_eq!(position, Err(FenError::InvalidCastling))
         }
 
         #[test]
         fn empty_rights_without_dash() {
-            let posistion =
+            let position =
                 Position::from_fen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w  - 0 1");
-            assert_eq!(posistion, Err(FenError::InvalidCastling))
+            assert_eq!(position, Err(FenError::InvalidCastling))
         }
     }
 
@@ -223,23 +233,23 @@ mod test {
 
         #[test]
         fn white_to_move() {
-            let posistion =
+            let position =
                 Position::from_fen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
-            assert_eq!(posistion.unwrap().active_color, Color::White)
+            assert_eq!(position.unwrap().active_color, Color::White)
         }
 
         #[test]
         fn black_to_move() {
-            let posistion =
+            let position =
                 Position::from_fen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 1");
-            assert_eq!(posistion.unwrap().active_color, Color::Black)
+            assert_eq!(position.unwrap().active_color, Color::Black)
         }
 
         #[test]
         fn invalid_side_to_move() {
-            let posistion =
+            let position =
                 Position::from_fen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR f KQkq - 0 1");
-            assert_eq!(posistion, Err(FenError::InvalidSideToMove))
+            assert_eq!(position, Err(FenError::InvalidSideToMove))
         }
     }
 
@@ -297,14 +307,34 @@ mod test {
 
     #[test]
     fn invalid_field_number() {
-        let posistion = Position::from_fen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR");
-        assert_eq!(posistion, Err(FenError::WrongFieldNumber { count: 1 }))
+        let position = Position::from_fen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR");
+        assert_eq!(position, Err(FenError::WrongFieldNumber { count: 1 }))
     }
 
     #[test]
     fn invalid_board_in_fen() {
-        let posistion =
+        let position =
             Position::from_fen("rbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
-        assert_eq!(posistion, Err(FenError::TooShortRank { rank: 0 }))
+        assert_eq!(position, Err(FenError::TooShortRank { rank: 0 }))
+    }
+
+    #[test]
+    fn board_from_fen() {
+        let position =
+            Position::from_fen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1").unwrap();
+        assert_eq!(
+            position.board().get(Square::parse("e1").unwrap()),
+            Some(Piece {
+                kind: Kind::King,
+                color: Color::White
+            }),
+        );
+    }
+
+    #[test]
+    fn active_color_from_fen() {
+        let position =
+            Position::from_fen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1").unwrap();
+        assert_eq!(position.active_color(), Color::White);
     }
 }

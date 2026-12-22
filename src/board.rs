@@ -33,8 +33,8 @@ impl Board {
                     Some(_) => return Err(FenError::InvalidChar { c, rank: i }),
                     None => match Piece::from_char(c) {
                         Some(piece) => {
-                            let sq =
-                                Square::new(file, rank).ok_or(FenError::TooLongRank { rank: i })?;
+                            let sq = Square::new(file as u8, rank as u8)
+                                .ok_or(FenError::TooLongRank { rank: i })?;
                             our_board.set(sq, piece);
                             file += 1;
                         }
