@@ -37,6 +37,13 @@ impl Square {
     pub fn index(self) -> usize {
         self.index as usize
     }
+
+    pub fn offset(self, file_delta: i8, rank_delta: i8) -> Option<Square> {
+        let file = self.file().checked_add_signed(file_delta)?;
+        let rank = self.rank().checked_add_signed(rank_delta)?;
+
+        Square::new(file, rank)
+    }
 }
 
 impl fmt::Display for Square {
@@ -96,5 +103,31 @@ mod tests {
     fn rank_correct() {
         let s = Square::parse("e4").unwrap();
         assert_eq!(s.rank(), 3);
+    }
+
+    mod offset {
+        use super::*;
+
+        #[test]
+        fn a1_plus_1_plus_2() {
+            let sq = Square::parse("a1").unwrap();
+            let sq_with_offset = sq.offset(1, 2).unwrap();
+            let expected = Square::parse("b3").unwrap();
+            assert_eq!(sq_with_offset, expected);
+        }
+
+        #[test]
+        fn a1_minus_1_plus_2() {
+            let sq = Square::parse("a1").unwrap();
+            let sq_with_offset = sq.offset(-1, 2);
+            assert_eq!(sq_with_offset, None);
+        }
+
+        #[test]
+        fn h4_plus_1_plus_2() {
+            let sq = Square::parse("h4").unwrap();
+            let sq_with_offset = sq.offset(1, 2);
+            assert_eq!(sq_with_offset, None);
+        }
     }
 }

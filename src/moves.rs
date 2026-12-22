@@ -10,7 +10,7 @@ pub struct Move {
 }
 
 impl Move {
-    fn parse(input: &str) -> Option<Move> {
+    pub fn parse(input: &str) -> Option<Move> {
         let from = Square::parse(input.get(0..2)?)?;
         let to = Square::parse(input.get(2..4)?)?;
         let promotion = match input.get(4..)? {
