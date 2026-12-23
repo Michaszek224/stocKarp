@@ -24,6 +24,19 @@ const KING_OFFSETS: [(i8, i8); 8] = [
 
 const ROOK_DIRECTIONS: [(i8, i8); 4] = [(1, 0), (0, 1), (-1, 0), (0, -1)];
 
+const BISHOP_DIRECTIONS: [(i8, i8); 4] = [(-1, 1), (1, 1), (1, -1), (-1, -1)];
+
+const QUEEN_DIRECTIONS: [(i8, i8); 8] = [
+    (1, 0),
+    (0, 1),
+    (-1, 0),
+    (0, -1),
+    (-1, 1),
+    (1, 1),
+    (1, -1),
+    (-1, -1),
+];
+
 fn step_moves(position: &Position, from: Square, offsets: &[(i8, i8)]) -> Vec<Move> {
     let mut results = Vec::new();
 
@@ -77,6 +90,14 @@ pub fn king_moves(position: &Position, from: Square) -> Vec<Move> {
 
 pub fn rook_moves(position: &Position, from: Square) -> Vec<Move> {
     slide_moves(position, from, &ROOK_DIRECTIONS)
+}
+
+pub fn bishop_moves(position: &Position, from: Square) -> Vec<Move> {
+    slide_moves(position, from, &BISHOP_DIRECTIONS)
+}
+
+pub fn queen_moves(position: &Position, from: Square) -> Vec<Move> {
+    slide_moves(position, from, &QUEEN_DIRECTIONS)
 }
 
 #[cfg(test)]
@@ -251,6 +272,121 @@ mod tests {
                 &[
                     "c4a4", "c4b4", "c4d4", "c4e4", "c4c1", "c4c2", "c4c3", "c4c5", "c4c6", "c4c7",
                     "c4c8",
+                ],
+            );
+        }
+    }
+
+    mod bishop_moves {
+        use super::*;
+
+        #[test]
+        fn bishop_c4() {
+            assert_moves(
+                bishop_moves,
+                "8/8/8/8/2B5/8/8/8 w - - 0 1",
+                "c4",
+                &[
+                    "c4a6", "c4b5", "c4d3", "c4e2", "c4f1", "c4a2", "c4b3", "c4d5", "c4e6", "c4f7",
+                    "c4g8",
+                ],
+            );
+        }
+
+        #[test]
+        fn bishop_c4_with_ally() {
+            assert_moves(
+                bishop_moves,
+                "8/8/4R3/8/2B5/8/8/8 w - - 0 1",
+                "c4",
+                &[
+                    "c4a6", "c4b5", "c4d3", "c4e2", "c4f1", "c4a2", "c4b3", "c4d5",
+                ],
+            );
+        }
+
+        #[test]
+        fn bishop_c4_with_enemy() {
+            assert_moves(
+                bishop_moves,
+                "8/8/4r3/8/2B5/8/8/8 w - - 0 1",
+                "c4",
+                &[
+                    "c4a6", "c4b5", "c4d3", "c4e2", "c4f1", "c4a2", "c4b3", "c4d5", "c4e6",
+                ],
+            );
+        }
+    }
+
+    mod queen_moves {
+        use super::*;
+
+        #[test]
+        fn queen_c4() {
+            assert_moves(
+                queen_moves,
+                "8/8/8/8/2Q5/8/8/8 w - - 0 1",
+                "c4",
+                &[
+                    "c4a6", "c4b5", "c4d3", "c4e2", "c4f1", "c4a2", "c4b3", "c4d5", "c4e6", "c4f7",
+                    "c4g8", "c4a4", "c4b4", "c4d4", "c4e4", "c4f4", "c4g4", "c4h4", "c4c1", "c4c2",
+                    "c4c3", "c4c5", "c4c6", "c4c7", "c4c8",
+                ],
+            );
+        }
+
+        #[test]
+        fn queen_c4_with_ally_diagonal() {
+            assert_moves(
+                queen_moves,
+                "8/8/4R3/8/2Q5/8/8/8 w - - 0 1",
+                "c4",
+                &[
+                    "c4a6", "c4b5", "c4d3", "c4e2", "c4f1", "c4a2", "c4b3", "c4d5", "c4a4", "c4b4",
+                    "c4d4", "c4e4", "c4f4", "c4g4", "c4h4", "c4c1", "c4c2", "c4c3", "c4c5", "c4c6",
+                    "c4c7", "c4c8",
+                ],
+            );
+        }
+
+        #[test]
+        fn queen_c4_with_enemy_diagonal() {
+            assert_moves(
+                queen_moves,
+                "8/8/4r3/8/2Q5/8/8/8 w - - 0 1",
+                "c4",
+                &[
+                    "c4a6", "c4b5", "c4d3", "c4e2", "c4f1", "c4a2", "c4b3", "c4d5", "c4e6", "c4a4",
+                    "c4b4", "c4d4", "c4e4", "c4f4", "c4g4", "c4h4", "c4c1", "c4c2", "c4c3", "c4c5",
+                    "c4c6", "c4c7", "c4c8",
+                ],
+            );
+        }
+
+        #[test]
+        fn queen_c4_with_ally_horizontal() {
+            assert_moves(
+                queen_moves,
+                "8/8/8/8/2Q1R3/8/8/8 w - - 0 1",
+                "c4",
+                &[
+                    "c4a6", "c4b5", "c4d3", "c4e2", "c4f1", "c4a2", "c4b3", "c4d5", "c4e6", "c4f7",
+                    "c4g8", "c4a4", "c4b4", "c4d4", "c4c1", "c4c2", "c4c3", "c4c5", "c4c6", "c4c7",
+                    "c4c8",
+                ],
+            );
+        }
+
+        #[test]
+        fn queen_c4_with_enemy_horizontal() {
+            assert_moves(
+                queen_moves,
+                "8/8/8/8/2Q1r3/8/8/8 w - - 0 1",
+                "c4",
+                &[
+                    "c4a6", "c4b5", "c4d3", "c4e2", "c4f1", "c4a2", "c4b3", "c4d5", "c4e6", "c4f7",
+                    "c4g8", "c4a4", "c4b4", "c4d4", "c4e4", "c4c1", "c4c2", "c4c3", "c4c5", "c4c6",
+                    "c4c7", "c4c8",
                 ],
             );
         }
