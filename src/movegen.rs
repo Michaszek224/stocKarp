@@ -1,4 +1,4 @@
-use crate::{moves::Move, position::Position, square::Square};
+use crate::{moves::Move, piece::Color, position::Position, square::Square};
 
 const KNIGHT_OFFSETS: [(i8, i8); 8] = [
     (1, 2),
@@ -98,6 +98,34 @@ pub fn bishop_moves(position: &Position, from: Square) -> Vec<Move> {
 
 pub fn queen_moves(position: &Position, from: Square) -> Vec<Move> {
     slide_moves(position, from, &QUEEN_DIRECTIONS)
+}
+
+pub fn pawn_moves(position: &Position, from: Square) -> Vec<Move> {
+    let mut results = Vec::new();
+
+    let (direction, start_rank) = match position.active_color() {
+        Color::White => (1, 1),
+        Color::Black => (-1, 6),
+    };
+    let mut moves = vec![direction];
+
+    if from.rank() == start_rank {
+        moves.push(direction * 2);
+    }
+
+    for rank_delta in moves {
+        let Some(to) = from.offset(0, rank_delta) else {
+            continue;
+        };
+
+        if position.board().get(to).is_some() {
+            break;
+        }
+
+        results.push(Move::new(from, to));
+    }
+
+    results
 }
 
 #[cfg(test)]
@@ -389,6 +417,55 @@ mod tests {
                     "c4c7", "c4c8",
                 ],
             );
+        }
+    }
+
+    mod pawn_moves {
+        use super::*;
+
+        #[test]
+        fn white_pawn_forward_start() {
+            assert_moves(
+                pawn_moves,
+                "8/8/8/8/8/8/2P5/8 w - - 0 1",
+                "c2",
+                &["c2c3", "c2c4"],
+            );
+        }
+
+        #[test]
+        fn black_pawn_forward_start() {
+            assert_moves(
+                pawn_moves,
+                "8/2p5/8/8/8/8/8/8 b - - 0 1",
+                "c7",
+                &["c7c6", "c7c5"],
+            );
+        }
+
+        #[test]
+        fn white_cant_move() {
+            assert_moves(pawn_moves, "8/8/8/8/2p5/2P5/8/8 w - - 0 1", "c3", &[]);
+        }
+
+        #[test]
+        fn pawn_move_center_c3() {
+            assert_moves(pawn_moves, "8/8/8/8/8/2P5/8/8 w - - 0 1", "c3", &["c3c4"]);
+        }
+
+        #[test]
+        fn pawn_center_c3_enemy_c5() {
+            assert_moves(pawn_moves, "8/8/8/2p5/8/2P5/8/8 w - - 0 1", "c3", &["c3c4"]);
+        }
+
+        #[test]
+        fn white_pawn_forward_start_enemy_c3() {
+            assert_moves(pawn_moves, "8/8/8/8/8/2p5/2P5/8 w - - 0 1", "c2", &[]);
+        }
+
+        #[test]
+        fn white_pawn_forward_start_enemy_c4() {
+            assert_moves(pawn_moves, "8/8/8/8/2p5/8/2P5/8 w - - 0 1", "c2", &["c2c3"]);
         }
     }
 }
