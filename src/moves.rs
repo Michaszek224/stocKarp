@@ -28,6 +28,14 @@ impl Move {
             promotion,
         })
     }
+
+    pub fn new(from: Square, to: Square) -> Move {
+        Move {
+            from,
+            to,
+            promotion: None,
+        }
+    }
 }
 
 impl fmt::Display for Move {

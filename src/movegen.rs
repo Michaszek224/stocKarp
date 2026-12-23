@@ -22,6 +22,8 @@ const KING_OFFSETS: [(i8, i8); 8] = [
     (0, -1),
 ];
 
+const ROOK_DIRECTIONS: [(i8, i8); 4] = [(1, 0), (0, 1), (-1, 0), (0, -1)];
+
 fn step_moves(position: &Position, from: Square, offsets: &[(i8, i8)]) -> Vec<Move> {
     let mut results = Vec::new();
 
@@ -36,12 +38,31 @@ fn step_moves(position: &Position, from: Square, offsets: &[(i8, i8)]) -> Vec<Mo
             continue;
         }
 
-        let our_move = Move {
-            from,
-            to,
-            promotion: None,
-        };
-        results.push(our_move);
+        results.push(Move::new(from, to));
+    }
+    results
+}
+
+fn slide_moves(position: &Position, from: Square, directions: &[(i8, i8)]) -> Vec<Move> {
+    let mut results = Vec::new();
+
+    for &(file_delta, rank_delta) in directions {
+        let mut current = from;
+
+        while let Some(to) = current.offset(file_delta, rank_delta) {
+            match position.board().get(to) {
+                None => {
+                    results.push(Move::new(from, to));
+                    current = to;
+                }
+
+                Some(piece) if piece.color == position.active_color() => break,
+                Some(_) => {
+                    results.push(Move::new(from, to));
+                    break;
+                }
+            }
+        }
     }
     results
 }
@@ -52,6 +73,10 @@ pub fn knight_moves(position: &Position, from: Square) -> Vec<Move> {
 
 pub fn king_moves(position: &Position, from: Square) -> Vec<Move> {
     step_moves(position, from, &KING_OFFSETS)
+}
+
+pub fn rook_moves(position: &Position, from: Square) -> Vec<Move> {
+    slide_moves(position, from, &ROOK_DIRECTIONS)
 }
 
 #[cfg(test)]
@@ -185,6 +210,48 @@ mod tests {
                 "8/8/8/3B4/2K5/8/8/8 w - - 0 1",
                 "c4",
                 &["c4d4", "c4d3", "c4c5", "c4c3", "c4b5", "c4b4", "c4b3"],
+            );
+        }
+    }
+
+    mod rook_moves {
+        use super::*;
+
+        #[test]
+        fn rook_c4() {
+            assert_moves(
+                rook_moves,
+                "8/8/8/8/2R5/8/8/8 w - - 0 1",
+                "c4",
+                &[
+                    "c4a4", "c4b4", "c4d4", "c4e4", "c4f4", "c4g4", "c4h4", "c4c1", "c4c2", "c4c3",
+                    "c4c5", "c4c6", "c4c7", "c4c8",
+                ],
+            );
+        }
+
+        #[test]
+        fn rook_c4_with_ally() {
+            assert_moves(
+                rook_moves,
+                "8/8/8/8/2R1B3/8/8/8 w - - 0 1",
+                "c4",
+                &[
+                    "c4a4", "c4b4", "c4d4", "c4c1", "c4c2", "c4c3", "c4c5", "c4c6", "c4c7", "c4c8",
+                ],
+            );
+        }
+
+        #[test]
+        fn rook_c4_with_enemy() {
+            assert_moves(
+                rook_moves,
+                "8/8/8/8/2R1b3/8/8/8 w - - 0 1",
+                "c4",
+                &[
+                    "c4a4", "c4b4", "c4d4", "c4e4", "c4c1", "c4c2", "c4c3", "c4c5", "c4c6", "c4c7",
+                    "c4c8",
+                ],
             );
         }
     }
