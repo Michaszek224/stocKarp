@@ -147,6 +147,16 @@ impl Position {
 
         next.active_color = next.active_color.opposite();
 
+        if piece.kind == Kind::Pawn || self.board.get(mv.to).is_some() {
+            next.halfmove_clock = 0
+        } else {
+            next.halfmove_clock += 1
+        }
+
+        if self.active_color == Color::Black {
+            next.fullmove_number += 1;
+        }
+
         next
     }
 }
@@ -558,6 +568,54 @@ mod tests {
             );
             assert_eq!(next.active_color, Color::Black);
             assert_eq!(next.en_passant, None);
+        }
+    }
+
+    mod clocks_change_after_move {
+        use super::*;
+
+        #[test]
+        fn white_rook_move() {
+            let position = Position::from_fen("R7/8/8/8/8/8/8/8 w KQkq - 5 10").unwrap();
+            let from = Square::parse("a8").unwrap();
+            let to = Square::parse("a2").unwrap();
+            let next = position.make_move(Move::new(from, to));
+
+            assert_eq!(next.halfmove_clock, 6);
+            assert_eq!(next.fullmove_number, 10);
+        }
+
+        #[test]
+        fn black_rook_move() {
+            let position = Position::from_fen("r7/8/8/8/8/8/8/8 b KQkq - 5 10").unwrap();
+            let from = Square::parse("a8").unwrap();
+            let to = Square::parse("a2").unwrap();
+            let next = position.make_move(Move::new(from, to));
+
+            assert_eq!(next.halfmove_clock, 6);
+            assert_eq!(next.fullmove_number, 11);
+        }
+
+        #[test]
+        fn white_pawn_move() {
+            let position = Position::from_fen("8/8/8/8/8/8/P7/8 w KQkq - 5 10").unwrap();
+            let from = Square::parse("a2").unwrap();
+            let to = Square::parse("a3").unwrap();
+            let next = position.make_move(Move::new(from, to));
+
+            assert_eq!(next.halfmove_clock, 0);
+            assert_eq!(next.fullmove_number, 10);
+        }
+
+        #[test]
+        fn black_rook_attack() {
+            let position = Position::from_fen("r7/8/8/8/8/8/P7/8 b KQkq - 5 10").unwrap();
+            let from = Square::parse("a8").unwrap();
+            let to = Square::parse("a2").unwrap();
+            let next = position.make_move(Move::new(from, to));
+
+            assert_eq!(next.halfmove_clock, 0);
+            assert_eq!(next.fullmove_number, 11);
         }
     }
 }
