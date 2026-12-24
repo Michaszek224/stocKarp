@@ -125,6 +125,18 @@ pub fn pawn_moves(position: &Position, from: Square) -> Vec<Move> {
         results.push(Move::new(from, to));
     }
 
+    for file_delta in [-1, 1] {
+        let Some(to) = from.offset(file_delta, direction) else {
+            continue;
+        };
+
+        if let Some(piece) = position.board().get(to)
+            && piece.color != position.active_color()
+        {
+            results.push(Move::new(from, to));
+        }
+    }
+
     results
 }
 
@@ -466,6 +478,61 @@ mod tests {
         #[test]
         fn white_pawn_forward_start_enemy_c4() {
             assert_moves(pawn_moves, "8/8/8/8/2p5/8/2P5/8 w - - 0 1", "c2", &["c2c3"]);
+        }
+
+        #[test]
+        fn white_pawn_c3_attack_single() {
+            assert_moves(
+                pawn_moves,
+                "8/8/8/8/3p4/2P5/8/8 w - - 0 1",
+                "c3",
+                &["c3c4", "c3d4"],
+            );
+        }
+
+        #[test]
+        fn white_pawn_c3_ally_d4() {
+            assert_moves(pawn_moves, "8/8/8/8/3P4/2P5/8/8 w - - 0 1", "c3", &["c3c4"]);
+        }
+
+        #[test]
+        fn white_pawn_a3_enemy_b4() {
+            assert_moves(
+                pawn_moves,
+                "8/8/8/8/1p6/P7/8/8 w - - 0 1",
+                "a3",
+                &["a3a4", "a3b4"],
+            );
+        }
+
+        #[test]
+        fn white_pawn_c3_attack_single_cant_move_forward() {
+            assert_moves(
+                pawn_moves,
+                "8/8/8/8/2pp4/2P5/8/8 w - - 0 1",
+                "c3",
+                &["c3d4"],
+            );
+        }
+
+        #[test]
+        fn white_pawn_c3_attack_double() {
+            assert_moves(
+                pawn_moves,
+                "8/8/8/8/1p1p4/2P5/8/8 w - - 0 1",
+                "c3",
+                &["c3c4", "c3d4", "c3b4"],
+            );
+        }
+
+        #[test]
+        fn black_pawn_c7_attack_single() {
+            assert_moves(
+                pawn_moves,
+                "8/2p5/1P6/8/8/8/8/8 b - - 0 1",
+                "c7",
+                &["c7c6", "c7c5", "c7b6"],
+            );
         }
     }
 }
