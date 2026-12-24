@@ -1,4 +1,9 @@
-use crate::{moves::Move, piece::Color, position::Position, square::Square};
+use crate::{
+    moves::Move,
+    piece::{Color, Kind},
+    position::Position,
+    square::Square,
+};
 
 const KNIGHT_OFFSETS: [(i8, i8); 8] = [
     (1, 2),
@@ -36,6 +41,8 @@ const QUEEN_DIRECTIONS: [(i8, i8); 8] = [
     (1, -1),
     (-1, -1),
 ];
+
+const PROMOTION_KINDS: [Kind; 4] = [Kind::Queen, Kind::Rook, Kind::Bishop, Kind::Knight];
 
 fn step_moves(position: &Position, from: Square, offsets: &[(i8, i8)]) -> Vec<Move> {
     let mut results = Vec::new();
@@ -100,6 +107,16 @@ pub fn queen_moves(position: &Position, from: Square) -> Vec<Move> {
     slide_moves(position, from, &QUEEN_DIRECTIONS)
 }
 
+fn push_pawn_move(results: &mut Vec<Move>, from: Square, to: Square) {
+    if to.rank() == 0 || to.rank() == 7 {
+        for kind in PROMOTION_KINDS {
+            results.push(Move::with_promotion(from, to, kind));
+        }
+    } else {
+        results.push(Move::new(from, to));
+    }
+}
+
 pub fn pawn_moves(position: &Position, from: Square) -> Vec<Move> {
     let mut results = Vec::new();
 
@@ -121,8 +138,7 @@ pub fn pawn_moves(position: &Position, from: Square) -> Vec<Move> {
         if position.board().get(to).is_some() {
             break;
         }
-
-        results.push(Move::new(from, to));
+        push_pawn_move(&mut results, from, to);
     }
 
     for file_delta in [-1, 1] {
@@ -133,7 +149,7 @@ pub fn pawn_moves(position: &Position, from: Square) -> Vec<Move> {
         if let Some(piece) = position.board().get(to)
             && piece.color != position.active_color()
         {
-            results.push(Move::new(from, to));
+            push_pawn_move(&mut results, from, to);
         }
     }
 
@@ -532,6 +548,53 @@ mod tests {
                 "8/2p5/1P6/8/8/8/8/8 b - - 0 1",
                 "c7",
                 &["c7c6", "c7c5", "c7b6"],
+            );
+        }
+    }
+
+    mod pawn_promotion {
+        use super::*;
+
+        #[test]
+        fn white_c7() {
+            assert_moves(
+                pawn_moves,
+                "8/2P5/8/8/8/8/8/8 w - - 0 1",
+                "c7",
+                &["c7c8q", "c7c8r", "c7c8n", "c7c8b"],
+            );
+        }
+
+        #[test]
+        fn white_c7_enemy_c8_d8() {
+            assert_moves(
+                pawn_moves,
+                "2pp4/2P5/8/8/8/8/8/8 w - - 0 1",
+                "c7",
+                &["c7d8q", "c7d8r", "c7d8n", "c7d8b"],
+            );
+        }
+
+        #[test]
+        fn white_c7_enemy_b8_d8() {
+            assert_moves(
+                pawn_moves,
+                "1p1p4/2P5/8/8/8/8/8/8 w - - 0 1",
+                "c7",
+                &[
+                    "c7c8q", "c7c8r", "c7c8n", "c7c8b", "c7d8q", "c7d8r", "c7d8n", "c7d8b",
+                    "c7b8q", "c7b8r", "c7b8n", "c7b8b",
+                ],
+            );
+        }
+
+        #[test]
+        fn black_c2() {
+            assert_moves(
+                pawn_moves,
+                "8/8/8/8/8/8/2p5/8 b - - 0 1",
+                "c2",
+                &["c2c1q", "c2c1r", "c2c1n", "c2c1b"],
             );
         }
     }

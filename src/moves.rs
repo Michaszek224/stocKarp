@@ -36,6 +36,14 @@ impl Move {
             promotion: None,
         }
     }
+
+    pub fn with_promotion(from: Square, to: Square, kind: Kind) -> Move {
+        Move {
+            from,
+            to,
+            promotion: Some(kind),
+        }
+    }
 }
 
 impl fmt::Display for Move {
