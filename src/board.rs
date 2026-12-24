@@ -61,6 +61,11 @@ impl Board {
         let position = sq.index();
         self.squares[position]
     }
+
+    pub fn clear(&mut self, sq: Square) {
+        let position = sq.index();
+        self.squares[position] = None;
+    }
 }
 
 impl fmt::Display for Board {
@@ -236,5 +241,15 @@ mod tests {
                 Err(FenError::InvalidChar { c: '0', rank: 0 })
             );
         }
+    }
+
+    #[test]
+    fn delete_piece() {
+        let mut board = Board::new();
+        let sq = Square::parse("a1").unwrap();
+        board.set(sq, Piece::from_char('R').unwrap());
+        assert_eq!(board.get(sq), Piece::from_char('R'));
+        board.clear(sq);
+        assert_eq!(board.get(sq), None);
     }
 }

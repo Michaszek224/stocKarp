@@ -1,4 +1,4 @@
-use crate::{board::Board, error::FenError, piece::Color, square::Square};
+use crate::{board::Board, error::FenError, moves::Move, piece::Color, square::Square};
 use std::fmt;
 
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
@@ -106,6 +106,21 @@ impl Position {
 
     pub fn en_passant(&self) -> Option<Square> {
         self.en_passant
+    }
+
+    pub fn make_move(&self, mv: Move) -> Position {
+        let mut next = self.clone();
+
+        let Some(piece) = self.board().get(mv.from) else {
+            panic!("no piecee on {}", mv.from);
+        };
+
+        next.board.clear(mv.from);
+        next.board.set(mv.to, piece);
+
+        next.active_color = next.active_color.opposite();
+
+        next
     }
 }
 
@@ -340,5 +355,45 @@ mod tests {
         let position =
             Position::from_fen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1").unwrap();
         assert_eq!(position.active_color(), Color::White);
+    }
+
+    mod make_move {
+        use super::*;
+
+        #[test]
+        fn start_postion_e2e4() {
+            let position =
+                Position::from_fen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1")
+                    .unwrap();
+            let from = Square::parse("e2").unwrap();
+            let to = Square::parse("e4").unwrap();
+            let next = position.make_move(Move::new(from, to));
+            assert_eq!(next.board().get(from), None);
+            assert_eq!(
+                next.board().get(to),
+                Some(Piece {
+                    color: Color::White,
+                    kind: Kind::Pawn
+                })
+            );
+            assert_eq!(next.active_color, Color::Black);
+        }
+
+        #[test]
+        fn black_move_rook_attak_a8_a1() {
+            let position = Position::from_fen("r7/8/8/8/8/8/8/RNBQKBNR b KQkq - 0 1").unwrap();
+            let from = Square::parse("a8").unwrap();
+            let to = Square::parse("a1").unwrap();
+            let next = position.make_move(Move::new(from, to));
+            assert_eq!(next.board().get(from), None);
+            assert_eq!(
+                next.board().get(to),
+                Some(Piece {
+                    color: Color::Black,
+                    kind: Kind::Rook
+                })
+            );
+            assert_eq!(next.active_color, Color::White);
+        }
     }
 }

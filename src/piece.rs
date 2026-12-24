@@ -58,6 +58,15 @@ impl Piece {
     }
 }
 
+impl Color {
+    pub fn opposite(self) -> Color {
+        match self {
+            Color::Black => Color::White,
+            Color::White => Color::Black,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
 
@@ -76,5 +85,17 @@ mod tests {
         for c in "xX1 /.".chars() {
             assert_eq!(Piece::from_char(c), None);
         }
+    }
+
+    #[test]
+    fn black_opposite() {
+        let color = Color::Black;
+        assert_eq!(color.opposite(), Color::White);
+    }
+
+    #[test]
+    fn white_opposite() {
+        let color = Color::White;
+        assert_eq!(color.opposite(), Color::Black);
     }
 }
