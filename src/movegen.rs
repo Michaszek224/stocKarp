@@ -87,23 +87,23 @@ fn slide_moves(position: &Position, from: Square, directions: &[(i8, i8)]) -> Ve
     results
 }
 
-pub fn knight_moves(position: &Position, from: Square) -> Vec<Move> {
+fn knight_moves(position: &Position, from: Square) -> Vec<Move> {
     step_moves(position, from, &KNIGHT_OFFSETS)
 }
 
-pub fn king_moves(position: &Position, from: Square) -> Vec<Move> {
+fn king_moves(position: &Position, from: Square) -> Vec<Move> {
     step_moves(position, from, &KING_OFFSETS)
 }
 
-pub fn rook_moves(position: &Position, from: Square) -> Vec<Move> {
+fn rook_moves(position: &Position, from: Square) -> Vec<Move> {
     slide_moves(position, from, &ROOK_DIRECTIONS)
 }
 
-pub fn bishop_moves(position: &Position, from: Square) -> Vec<Move> {
+fn bishop_moves(position: &Position, from: Square) -> Vec<Move> {
     slide_moves(position, from, &BISHOP_DIRECTIONS)
 }
 
-pub fn queen_moves(position: &Position, from: Square) -> Vec<Move> {
+fn queen_moves(position: &Position, from: Square) -> Vec<Move> {
     slide_moves(position, from, &QUEEN_DIRECTIONS)
 }
 
@@ -117,7 +117,7 @@ fn push_pawn_move(results: &mut Vec<Move>, from: Square, to: Square) {
     }
 }
 
-pub fn pawn_moves(position: &Position, from: Square) -> Vec<Move> {
+fn pawn_moves(position: &Position, from: Square) -> Vec<Move> {
     let mut results = Vec::new();
 
     let (direction, start_rank) = match position.active_color() {
@@ -155,6 +155,33 @@ pub fn pawn_moves(position: &Position, from: Square) -> Vec<Move> {
         }
     }
 
+    results
+}
+
+pub fn pseudo_legal_moves(position: &Position) -> Vec<Move> {
+    let mut results = Vec::new();
+    for rank in (0..8).rev() {
+        for file in 0..8 {
+            let from = Square::new(file, rank).expect("Invalid square position");
+
+            let Some(piece) = position.board().get(from) else {
+                continue;
+            };
+
+            if piece.color != position.active_color() {
+                continue;
+            }
+
+            match piece.kind {
+                Kind::King => results.extend(king_moves(position, from)),
+                Kind::Queen => results.extend(queen_moves(position, from)),
+                Kind::Rook => results.extend(rook_moves(position, from)),
+                Kind::Knight => results.extend(knight_moves(position, from)),
+                Kind::Pawn => results.extend(pawn_moves(position, from)),
+                Kind::Bishop => results.extend(bishop_moves(position, from)),
+            }
+        }
+    }
     results
 }
 
@@ -632,6 +659,32 @@ mod tests {
         #[test]
         fn white_a5_too_far_to_en_passant() {
             assert_moves(pawn_moves, "8/8/8/P2p4/8/8/8/8 w - d6 0 1", "a5", &["a5a6"]);
+        }
+    }
+
+    mod pseudo_legal_moves {
+        use super::*;
+
+        #[test]
+        fn white_start() {
+            let position =
+                Position::from_fen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1")
+                    .unwrap();
+            assert_eq!(pseudo_legal_moves(&position).len(), 20);
+        }
+
+        #[test]
+        fn black_start() {
+            let position =
+                Position::from_fen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 1")
+                    .unwrap();
+            assert_eq!(pseudo_legal_moves(&position).len(), 20);
+        }
+
+        #[test]
+        fn every_piece() {
+            let position = Position::from_fen("8/8/8/8/8/8/1P6/RNBQK3 w - - 0 1").unwrap();
+            assert_eq!(pseudo_legal_moves(&position).len(), 35);
         }
     }
 }
