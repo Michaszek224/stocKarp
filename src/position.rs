@@ -103,6 +103,10 @@ impl Position {
     pub fn active_color(&self) -> Color {
         self.active_color
     }
+
+    pub fn en_passant(&self) -> Option<Square> {
+        self.en_passant
+    }
 }
 
 impl fmt::Display for Position {

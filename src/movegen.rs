@@ -150,6 +150,8 @@ pub fn pawn_moves(position: &Position, from: Square) -> Vec<Move> {
             && piece.color != position.active_color()
         {
             push_pawn_move(&mut results, from, to);
+        } else if position.en_passant() == Some(to) {
+            push_pawn_move(&mut results, from, to);
         }
     }
 
@@ -596,6 +598,40 @@ mod tests {
                 "c2",
                 &["c2c1q", "c2c1r", "c2c1n", "c2c1b"],
             );
+        }
+    }
+
+    mod pawn_en_passant {
+        use super::*;
+
+        #[test]
+        fn white_e5_en_passant_d6() {
+            assert_moves(
+                pawn_moves,
+                "8/8/8/3pP3/8/8/8/8 w - d6 0 1",
+                "e5",
+                &["e5e6", "e5d6"],
+            );
+        }
+
+        #[test]
+        fn black_e4_en_passant_d3() {
+            assert_moves(
+                pawn_moves,
+                "8/8/8/8/3Pp3/8/8/8 b - d3 0 1",
+                "e4",
+                &["e4e3", "e4d3"],
+            );
+        }
+
+        #[test]
+        fn white_e5_no_en_passant() {
+            assert_moves(pawn_moves, "8/8/8/3pP3/8/8/8/8 w - - 0 1", "e5", &["e5e6"]);
+        }
+
+        #[test]
+        fn white_a5_too_far_to_en_passant() {
+            assert_moves(pawn_moves, "8/8/8/P2p4/8/8/8/8 w - d6 0 1", "a5", &["a5a6"]);
         }
     }
 }
