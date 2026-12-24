@@ -2,7 +2,7 @@ use crate::{
     board::Board,
     error::FenError,
     moves::Move,
-    piece::{Color, Piece},
+    piece::{Color, Kind, Piece},
     square::Square,
 };
 use std::fmt;
@@ -118,7 +118,7 @@ impl Position {
         let mut next = self.clone();
 
         let Some(piece) = self.board().get(mv.from) else {
-            panic!("no piecee on {}", mv.from);
+            panic!("no piece on {}", mv.from);
         };
 
         next.board.clear(mv.from);
@@ -131,6 +131,19 @@ impl Position {
             None => piece,
         };
         next.board.set(mv.to, placed);
+
+        if Some(mv.to) == next.en_passant && piece.kind == Kind::Pawn {
+            next.board.clear(
+                Square::new(mv.to.file(), mv.from.rank())
+                    .expect("caputered pawn square is on the board"),
+            );
+        }
+
+        if mv.from.rank().abs_diff(mv.to.rank()) == 2 && piece.kind == Kind::Pawn {
+            next.en_passant = Square::new(mv.to.file(), (mv.from.rank() + mv.to.rank()) / 2);
+        } else {
+            next.en_passant = None;
+        }
 
         next.active_color = next.active_color.opposite();
 
@@ -442,6 +455,109 @@ mod tests {
                 })
             );
             assert_eq!(next.active_color, Color::White);
+        }
+    }
+
+    mod move_en_passant {
+        use super::*;
+
+        #[test]
+        fn white_e2_e4() {
+            let position = Position::from_fen("8/8/8/8/8/8/4P3/8 w KQkq - 0 1").unwrap();
+            let from = Square::parse("e2").unwrap();
+            let to = Square::parse("e4").unwrap();
+            let next = position.make_move(Move::new(from, to));
+            assert_eq!(next.board().get(from), None);
+            assert_eq!(
+                next.board().get(to),
+                Some(Piece {
+                    color: Color::White,
+                    kind: Kind::Pawn
+                })
+            );
+            assert_eq!(next.active_color, Color::Black);
+            assert_eq!(next.en_passant, Square::parse("e3"));
+        }
+
+        #[test]
+        fn black_e7_e5() {
+            let position = Position::from_fen("8/4p3/8/8/8/8/8/8 b KQkq - 0 1").unwrap();
+            let from = Square::parse("e7").unwrap();
+            let to = Square::parse("e5").unwrap();
+            let next = position.make_move(Move::new(from, to));
+            assert_eq!(next.board().get(from), None);
+            assert_eq!(
+                next.board().get(to),
+                Some(Piece {
+                    color: Color::Black,
+                    kind: Kind::Pawn
+                })
+            );
+            assert_eq!(next.active_color, Color::White);
+            assert_eq!(next.en_passant, Square::parse("e6"));
+        }
+
+        #[test]
+        fn black_rook_e7_e5() {
+            let position = Position::from_fen("8/4r3/8/8/8/8/8/8 b KQkq - 0 1").unwrap();
+            let from = Square::parse("e7").unwrap();
+            let to = Square::parse("e5").unwrap();
+            let next = position.make_move(Move::new(from, to));
+            assert_eq!(next.board().get(from), None);
+            assert_eq!(
+                next.board().get(to),
+                Some(Piece {
+                    color: Color::Black,
+                    kind: Kind::Rook
+                })
+            );
+            assert_eq!(next.active_color, Color::White);
+            assert_eq!(next.en_passant, None);
+        }
+
+        #[test]
+        fn white_pawn_attack_e5d6() {
+            let position = Position::from_fen("8/8/8/3pP3/8/8/8/8 w KQkq d6 0 1").unwrap();
+            let from = Square::parse("e5").unwrap();
+            let to = Square::parse("d6").unwrap();
+            let next = position.make_move(Move::new(from, to));
+            assert_eq!(next.board().get(from), None);
+            assert_eq!(
+                next.board().get(to),
+                Some(Piece {
+                    color: Color::White,
+                    kind: Kind::Pawn
+                })
+            );
+            assert_eq!(next.board.get(from), None);
+            assert_eq!(next.board.get(Square::parse("d5").unwrap()), None);
+            assert_eq!(next.active_color, Color::Black);
+            assert_eq!(next.en_passant, None);
+        }
+
+        #[test]
+        fn white_horse_attack_e4d6() {
+            let position = Position::from_fen("8/8/8/3p4/4N3/8/8/8 w KQkq d6 0 1").unwrap();
+            let from = Square::parse("e4").unwrap();
+            let to = Square::parse("d6").unwrap();
+            let next = position.make_move(Move::new(from, to));
+            assert_eq!(next.board().get(from), None);
+            assert_eq!(
+                next.board().get(to),
+                Some(Piece {
+                    color: Color::White,
+                    kind: Kind::Knight
+                })
+            );
+            assert_eq!(
+                next.board.get(Square::parse("d5").unwrap()).unwrap(),
+                Piece {
+                    color: Color::Black,
+                    kind: Kind::Pawn
+                }
+            );
+            assert_eq!(next.active_color, Color::Black);
+            assert_eq!(next.en_passant, None);
         }
     }
 }
