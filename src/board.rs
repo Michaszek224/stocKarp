@@ -1,7 +1,7 @@
 use std::fmt;
 
 use crate::error::FenError;
-use crate::piece::Piece;
+use crate::piece::{Color, Kind, Piece};
 use crate::square::Square;
 
 ///rank -> index of FEN segment (0 = first segment = 8th rank)
@@ -65,6 +65,23 @@ impl Board {
     pub fn clear(&mut self, sq: Square) {
         let position = sq.index();
         self.squares[position] = None;
+    }
+
+    pub fn find_king(&self, color: Color) -> Option<Square> {
+        for rank in (0..8).rev() {
+            for file in 0..8 {
+                let sq = Square::new(file, rank).expect("Invalid square");
+                if self.get(sq)
+                    == Some(Piece {
+                        kind: Kind::King,
+                        color,
+                    })
+                {
+                    return Some(sq);
+                }
+            }
+        }
+        None
     }
 }
 
@@ -251,5 +268,56 @@ mod tests {
         assert_eq!(board.get(sq), Piece::from_char('R'));
         board.clear(sq);
         assert_eq!(board.get(sq), None);
+    }
+
+    mod find_king {
+        use super::*;
+
+        #[test]
+        fn white_king_a4() {
+            let mut board = Board::new();
+            board.set(
+                Square::parse("a4").unwrap(),
+                Piece {
+                    kind: Kind::King,
+                    color: Color::White,
+                },
+            );
+            assert_eq!(board.find_king(Color::White), Square::parse("a4"));
+        }
+
+        #[test]
+        fn black_king_e7() {
+            let mut board = Board::new();
+            board.set(
+                Square::parse("e7").unwrap(),
+                Piece {
+                    kind: Kind::King,
+                    color: Color::Black,
+                },
+            );
+            assert_eq!(board.find_king(Color::Black), Square::parse("e7"));
+        }
+
+        #[test]
+        fn black_king_e7_and_white_a4() {
+            let mut board = Board::new();
+            board.set(
+                Square::parse("e7").unwrap(),
+                Piece {
+                    kind: Kind::King,
+                    color: Color::Black,
+                },
+            );
+            board.set(
+                Square::parse("a4").unwrap(),
+                Piece {
+                    kind: Kind::King,
+                    color: Color::White,
+                },
+            );
+            assert_eq!(board.find_king(Color::Black), Square::parse("e7"));
+            assert_eq!(board.find_king(Color::White), Square::parse("a4"));
+        }
     }
 }
