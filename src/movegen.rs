@@ -1,6 +1,7 @@
 use crate::{
+    board::Board,
     moves::Move,
-    piece::{Color, Kind},
+    piece::{Color, Kind, Piece},
     position::Position,
     square::Square,
 };
@@ -183,6 +184,65 @@ pub fn pseudo_legal_moves(position: &Position) -> Vec<Move> {
         }
     }
     results
+}
+
+fn is_attacked_offsets(
+    offsets: &[(i8, i8)],
+    kind: Kind,
+    sq: Square,
+    board: &Board,
+    by: Color,
+) -> bool {
+    for &(file_delta, rank_delta) in offsets {
+        let Some(from) = sq.offset(file_delta, rank_delta) else {
+            continue;
+        };
+        let check_sq = board.get(from);
+        let piece = Piece { kind, color: by };
+        if check_sq == Some(piece) {
+            return true;
+        }
+    }
+    false
+}
+
+fn is_attacked_lines(
+    offsets: &[(i8, i8)],
+    kind: Kind,
+    sq: Square,
+    board: &Board,
+    by: Color,
+) -> bool {
+    for &(file_delta, rank_delta) in offsets {
+        let mut current = sq;
+
+        while let Some(to) = current.offset(file_delta, rank_delta) {
+            match board.get(to) {
+                Some(piece)
+                    if piece.color == by && (piece.kind == kind || piece.kind == Kind::Queen) =>
+                {
+                    return true;
+                }
+                None => {
+                    current = to;
+                }
+                Some(_) => break,
+            }
+        }
+    }
+    false
+}
+
+pub fn is_attacked(board: &Board, sq: Square, by: Color) -> bool {
+    let pawn_offsets = match by {
+        Color::White => [(-1, -1), (1, -1)],
+        Color::Black => [(-1, 1), (1, 1)],
+    };
+    is_attacked_offsets(&KNIGHT_OFFSETS, Kind::Knight, sq, board, by)
+        || is_attacked_offsets(&KING_OFFSETS, Kind::King, sq, board, by)
+        || is_attacked_offsets(&pawn_offsets, Kind::Pawn, sq, board, by)
+        || is_attacked_lines(&BISHOP_DIRECTIONS, Kind::Bishop, sq, board, by)
+        || is_attacked_lines(&ROOK_DIRECTIONS, Kind::Rook, sq, board, by)
 }
 
 #[cfg(test)]
@@ -685,6 +745,91 @@ mod tests {
         fn every_piece() {
             let position = Position::from_fen("8/8/8/8/8/8/1P6/RNBQK3 w - - 0 1").unwrap();
             assert_eq!(pseudo_legal_moves(&position).len(), 35);
+        }
+    }
+
+    mod is_attacked {
+        use super::*;
+
+        fn assert_attacked(fen: &str, sq_under_attack: &str, by: Color, expected: bool) {
+            let position = Position::from_fen(fen).unwrap();
+            let sq_under_attack = Square::parse(sq_under_attack).unwrap();
+            assert_eq!(is_attacked(position.board(), sq_under_attack, by), expected);
+        }
+
+        #[test]
+        fn black_knight_c2_check_e1() {
+            assert_attacked("8/8/8/8/8/8/2n5/4R3 b - - 0 1", "e1", Color::Black, true);
+        }
+
+        #[test]
+        fn white_knight_c2_check_e1() {
+            assert_attacked("8/8/8/8/8/8/2N5/4R3 b - - 0 1", "e1", Color::Black, false);
+        }
+
+        #[test]
+        fn black_king_d2_check_e1() {
+            assert_attacked("8/8/8/8/8/8/3k4/4R3 b - - 0 1", "e1", Color::Black, true);
+        }
+
+        #[test]
+        fn black_rook_e8_check_e1() {
+            assert_attacked("4r3/8/8/8/8/8/8/4R3 b - - 0 1", "e1", Color::Black, true);
+        }
+
+        #[test]
+        fn black_rook_e8_check_e1_blocked() {
+            assert_attacked("4r3/8/8/8/4R3/8/8/4R3 b - - 0 1", "e1", Color::Black, false);
+        }
+
+        #[test]
+        fn black_bishop_h4_check_e1() {
+            assert_attacked("8/8/8/8/7b/8/8/4R3 b - - 0 1", "e1", Color::Black, true);
+        }
+
+        #[test]
+        fn black_hetman_h4_check_e1() {
+            assert_attacked("8/8/8/8/7q/8/8/4R3 b - - 0 1", "e1", Color::Black, true);
+        }
+
+        #[test]
+        fn black_hetman_h4_check_e1_blocked() {
+            assert_attacked("8/8/8/8/7q/6p1/8/4R3 b - - 0 1", "e1", Color::Black, false);
+        }
+
+        #[test]
+        fn black_rook_h4_check_e1() {
+            assert_attacked("8/8/8/8/7r/8/8/4R3 b - - 0 1", "e1", Color::Black, false);
+        }
+
+        #[test]
+        fn black_bishop_e8_check_e1() {
+            assert_attacked("4b3/8/8/8/8/8/8/4R3 b - - 0 1", "e1", Color::Black, false);
+        }
+
+        #[test]
+        fn white_queen_h4_white_rook_e1() {
+            assert_attacked("8/8/8/8/7Q/8/8/4R3 b - - 0 1", "e1", Color::Black, false);
+        }
+
+        #[test]
+        fn black_pawn_d2_check_e1() {
+            assert_attacked("8/8/8/8/8/8/3p4/4R3 b - - 0 1", "e1", Color::Black, true);
+        }
+
+        #[test]
+        fn black_pawn_e2_check_e1() {
+            assert_attacked("8/8/8/8/8/8/4p3/4R3 b - - 0 1", "e1", Color::Black, false);
+        }
+
+        #[test]
+        fn white_pawn_d2_check_e3() {
+            assert_attacked("8/8/8/8/8/4r3/3P4/8 w - - 0 1", "e3", Color::White, true);
+        }
+
+        #[test]
+        fn white_pawn_d2_check_e1() {
+            assert_attacked("8/8/8/8/8/4r3/3P4/8 w - - 0 1", "e1", Color::White, false);
         }
     }
 }
