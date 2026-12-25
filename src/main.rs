@@ -2,6 +2,7 @@ mod board;
 mod error;
 mod movegen;
 mod moves;
+mod perft;
 mod piece;
 mod position;
 mod square;
