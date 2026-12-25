@@ -159,7 +159,7 @@ fn pawn_moves(position: &Position, from: Square) -> Vec<Move> {
     results
 }
 
-pub fn pseudo_legal_moves(position: &Position) -> Vec<Move> {
+fn pseudo_legal_moves(position: &Position) -> Vec<Move> {
     let mut results = Vec::new();
     for rank in (0..8).rev() {
         for file in 0..8 {
@@ -243,6 +243,21 @@ pub fn is_attacked(board: &Board, sq: Square, by: Color) -> bool {
         || is_attacked_offsets(&pawn_offsets, Kind::Pawn, sq, board, by)
         || is_attacked_lines(&BISHOP_DIRECTIONS, Kind::Bishop, sq, board, by)
         || is_attacked_lines(&ROOK_DIRECTIONS, Kind::Rook, sq, board, by)
+}
+
+pub fn legal_moves(position: &Position) -> Vec<Move> {
+    let mut results = Vec::new();
+    for mv in pseudo_legal_moves(position) {
+        let next = position.make_move(mv);
+        let king_sq = next
+            .board()
+            .find_king(position.active_color())
+            .expect("No king on board");
+        if !is_attacked(next.board(), king_sq, next.active_color()) {
+            results.push(mv);
+        }
+    }
+    results
 }
 
 #[cfg(test)]
@@ -830,6 +845,44 @@ mod tests {
         #[test]
         fn white_pawn_d2_check_e1() {
             assert_attacked("8/8/8/8/8/4r3/3P4/8 w - - 0 1", "e1", Color::White, false);
+        }
+    }
+
+    mod legal_moves {
+        use super::*;
+
+        #[test]
+        fn start() {
+            let position =
+                Position::from_fen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1")
+                    .unwrap();
+            assert_eq!(legal_moves(&position).len(), 20);
+        }
+
+        #[test]
+        fn check() {
+            let position = Position::from_fen("4r2k/8/8/8/8/8/8/4K3 w - - 0 1").unwrap();
+            assert_eq!(legal_moves(&position).len(), 4);
+        }
+
+        #[test]
+        fn rook_pin() {
+            let position = Position::from_fen("4r2k/8/8/8/8/8/4R3/4K3 w - - 0 1").unwrap();
+            assert_eq!(legal_moves(&position).len(), 10);
+        }
+
+        #[test]
+        fn checkmate() {
+            let position =
+                Position::from_fen("rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3")
+                    .unwrap();
+            assert_eq!(legal_moves(&position).len(), 0);
+        }
+
+        #[test]
+        fn pat() {
+            let position = Position::from_fen("7k/5Q2/6K1/8/8/8/8/8 b - - 0 1").unwrap();
+            assert_eq!(legal_moves(&position).len(), 0);
         }
     }
 }

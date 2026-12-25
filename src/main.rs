@@ -6,7 +6,7 @@ mod piece;
 mod position;
 mod square;
 
-use crate::{movegen::pseudo_legal_moves, position::Position};
+use crate::{movegen::legal_moves, position::Position};
 
 fn main() {
     let fen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
@@ -15,7 +15,7 @@ fn main() {
     println!("{fen_board}");
 
     println!("Moves:");
-    let moves = pseudo_legal_moves(&fen_board);
+    let moves = legal_moves(&fen_board);
 
     for mv in moves {
         println!("{mv}");
