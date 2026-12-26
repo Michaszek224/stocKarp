@@ -5,6 +5,10 @@ pub fn perft(position: &Position, depth: usize) -> u64 {
         return 1;
     }
 
+    if depth == 1 {
+        return legal_moves(position).len() as u64;
+    }
+
     let mut nodes = 0;
     let moves = legal_moves(position);
     for mv in moves {
@@ -19,6 +23,8 @@ mod tests {
     use super::*;
 
     const START_FEN: &str = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+    const KIWIPETE_FEN: &str =
+        "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1";
 
     #[test]
     fn depth_0() {
@@ -79,5 +85,23 @@ mod tests {
     fn promotions_depth_4() {
         let position = Position::from_fen("n1n5/PPPk4/8/8/8/8/4Kppp/5N1N b - - 0 1").unwrap();
         assert_eq!(perft(&position, 4), 182838);
+    }
+
+    #[test]
+    fn castling_depth_1() {
+        let position = Position::from_fen(KIWIPETE_FEN).unwrap();
+        assert_eq!(perft(&position, 1), 48);
+    }
+
+    #[test]
+    fn castling_depth_2() {
+        let position = Position::from_fen(KIWIPETE_FEN).unwrap();
+        assert_eq!(perft(&position, 2), 2039);
+    }
+
+    #[test]
+    fn castling_depth_3() {
+        let position = Position::from_fen(KIWIPETE_FEN).unwrap();
+        assert_eq!(perft(&position, 3), 97862);
     }
 }

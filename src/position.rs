@@ -55,6 +55,22 @@ impl CastlingRights {
         }
         Ok(castling)
     }
+
+    fn remove(&mut self, bit: u8) {
+        self.bits &= !bit
+    }
+
+    fn lost_on(sq: Square) -> u8 {
+        match (sq.file(), sq.rank()) {
+            (0, 0) => CastlingRights::WHITE_QUEENSIDE, // a1
+            (7, 0) => CastlingRights::WHITE_KINGSIDE,  // h1
+            (0, 7) => CastlingRights::BLACK_QUEENSIDE, // a8
+            (7, 7) => CastlingRights::BLACK_KINGSIDE,  // h8
+            (4, 0) => CastlingRights::WHITE_KINGSIDE | CastlingRights::WHITE_QUEENSIDE, // e1
+            (4, 7) => CastlingRights::BLACK_KINGSIDE | CastlingRights::BLACK_QUEENSIDE, // e8
+            _ => 0b0000,
+        }
+    }
 }
 
 impl Position {
@@ -156,6 +172,9 @@ impl Position {
         if self.active_color == Color::Black {
             next.fullmove_number += 1;
         }
+
+        next.castling.remove(CastlingRights::lost_on(mv.to));
+        next.castling.remove(CastlingRights::lost_on(mv.from));
 
         next
     }
@@ -616,6 +635,90 @@ mod tests {
 
             assert_eq!(next.halfmove_clock, 0);
             assert_eq!(next.fullmove_number, 11);
+        }
+    }
+
+    mod remove_caslting_rights {
+        use super::*;
+
+        #[test]
+        fn remove_black_kingside() {
+            let mut castling_rights = CastlingRights { bits: 0b1111 };
+            castling_rights.remove(CastlingRights::BLACK_KINGSIDE);
+            assert_eq!(castling_rights.bits, 0b1011);
+        }
+
+        #[test]
+        fn remove_white_kingside() {
+            let mut castling_rights = CastlingRights { bits: 0b0001 };
+            castling_rights.remove(CastlingRights::WHITE_KINGSIDE);
+            assert_eq!(castling_rights.bits, 0b0000);
+        }
+
+        #[test]
+        fn castling_delete_already_deleted() {
+            let mut castling_rights = CastlingRights { bits: 0b0010 };
+            castling_rights.remove(CastlingRights::WHITE_KINGSIDE);
+            assert_eq!(castling_rights.bits, 0b0010);
+        }
+    }
+
+    mod move_and_remove_castle_rights {
+        use super::*;
+
+        #[test]
+        fn move_e1_e2() {
+            let position = Position::from_fen("r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1").unwrap();
+
+            let from = Square::parse("e1").unwrap();
+            let to = Square::parse("e2").unwrap();
+
+            let next = position.make_move(Move::new(from, to));
+            assert_eq!(next.castling.bits, 0b1100);
+        }
+
+        #[test]
+        fn move_a1_a2() {
+            let position = Position::from_fen("r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1").unwrap();
+
+            let from = Square::parse("a1").unwrap();
+            let to = Square::parse("a2").unwrap();
+
+            let next = position.make_move(Move::new(from, to));
+            assert_eq!(next.castling.bits, 0b1101);
+        }
+
+        #[test]
+        fn move_h1_h2() {
+            let position = Position::from_fen("r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1").unwrap();
+
+            let from = Square::parse("h1").unwrap();
+            let to = Square::parse("h2").unwrap();
+
+            let next = position.make_move(Move::new(from, to));
+            assert_eq!(next.castling.bits, 0b1110);
+        }
+
+        #[test]
+        fn move_e8e7() {
+            let position = Position::from_fen("r3k2r/8/8/8/8/8/8/R3K2R b KQkq - 0 1").unwrap();
+
+            let from = Square::parse("e8").unwrap();
+            let to = Square::parse("e7").unwrap();
+
+            let next = position.make_move(Move::new(from, to));
+            assert_eq!(next.castling.bits, 0b0011);
+        }
+
+        #[test]
+        fn move_a1_a8() {
+            let position = Position::from_fen("r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1").unwrap();
+
+            let from = Square::parse("a1").unwrap();
+            let to = Square::parse("a8").unwrap();
+
+            let next = position.make_move(Move::new(from, to));
+            assert_eq!(next.castling.bits, 0b0101);
         }
     }
 }
