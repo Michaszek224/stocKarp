@@ -1,5 +1,6 @@
 mod board;
 mod error;
+mod eval;
 mod movegen;
 mod moves;
 mod perft;
