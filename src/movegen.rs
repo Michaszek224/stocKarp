@@ -11,6 +11,8 @@ pub enum GameStatus {
     Ongoing,
     Checkmate,
     Stalemate,
+    FiftyMoves,
+    InsufficientMaterial,
 }
 
 const KNIGHT_OFFSETS: [(i8, i8); 8] = [
@@ -51,27 +53,6 @@ const QUEEN_DIRECTIONS: [(i8, i8); 8] = [
 ];
 
 const PROMOTION_KINDS: [Kind; 4] = [Kind::Queen, Kind::Rook, Kind::Bishop, Kind::Knight];
-
-pub fn game_status(position: &Position) -> GameStatus {
-    if !legal_moves(position).is_empty() {
-        return GameStatus::Ongoing;
-    }
-
-    let king_sq = position
-        .board()
-        .find_king(position.active_color())
-        .expect("No king on board");
-
-    if is_attacked(
-        position.board(),
-        king_sq,
-        position.active_color().opposite(),
-    ) {
-        GameStatus::Checkmate
-    } else {
-        GameStatus::Stalemate
-    }
-}
 
 fn step_moves(position: &Position, from: Square, offsets: &[(i8, i8)]) -> Vec<Move> {
     let mut results = Vec::new();
@@ -329,6 +310,54 @@ pub fn legal_moves(position: &Position) -> Vec<Move> {
         }
     }
     results
+}
+
+fn is_insufficient_material(board: &Board) -> bool {
+    let mut pieces = 0;
+    for file in 0..8 {
+        for rank in (0..8).rev() {
+            let Some(piece) = board.get(Square::new(file, rank).expect("Square should exist"))
+            else {
+                continue;
+            };
+            match piece.kind {
+                Kind::Queen | Kind::Rook | Kind::Pawn => return false,
+                Kind::King => continue,
+                Kind::Bishop | Kind::Knight => pieces += 1,
+            }
+        }
+    }
+
+    pieces <= 1
+}
+
+pub fn game_status(position: &Position) -> GameStatus {
+    if legal_moves(position).is_empty() {
+        let king_sq = position
+            .board()
+            .find_king(position.active_color())
+            .expect("No king on board");
+
+        if is_attacked(
+            position.board(),
+            king_sq,
+            position.active_color().opposite(),
+        ) {
+            return GameStatus::Checkmate;
+        } else {
+            return GameStatus::Stalemate;
+        }
+    }
+
+    if is_insufficient_material(position.board()) {
+        return GameStatus::InsufficientMaterial;
+    }
+
+    if position.halfmove_clock() >= 100 {
+        return GameStatus::FiftyMoves;
+    }
+
+    GameStatus::Ongoing
 }
 
 #[cfg(test)]
@@ -1045,6 +1074,42 @@ mod tests {
         #[test]
         fn check_but_not_end() {
             let position = Position::from_fen("4k3/8/8/8/4r3/8/8/R3K2R w KQ - 0 1").unwrap();
+            assert_eq!(game_status(&position), GameStatus::Ongoing);
+        }
+
+        #[test]
+        fn halfmove_clock_100() {
+            let position = Position::from_fen("4k3/8/8/8/8/8/8/R3K3 w - - 100 80").unwrap();
+            assert_eq!(game_status(&position), GameStatus::FiftyMoves);
+        }
+
+        #[test]
+        fn halfmove_clock_99() {
+            let position = Position::from_fen("4k3/8/8/8/8/8/8/R3K3 w - - 99 80").unwrap();
+            assert_eq!(game_status(&position), GameStatus::Ongoing);
+        }
+
+        #[test]
+        fn halfmove_clock_100_and_checkmate() {
+            let position = Position::from_fen("R5k1/5ppp/8/8/8/8/8/4K3 b - - 100 80").unwrap();
+            assert_eq!(game_status(&position), GameStatus::Checkmate);
+        }
+
+        #[test]
+        fn only_kings() {
+            let position = Position::from_fen("4k3/8/8/8/8/8/8/4K3 w - - 0 1").unwrap();
+            assert_eq!(game_status(&position), GameStatus::InsufficientMaterial);
+        }
+
+        #[test]
+        fn one_knight() {
+            let position = Position::from_fen("4k3/8/8/8/8/8/8/4KN2 w - - 0 1").unwrap();
+            assert_eq!(game_status(&position), GameStatus::InsufficientMaterial);
+        }
+
+        #[test]
+        fn one_pawn() {
+            let position = Position::from_fen("4k3/8/8/8/8/8/P7/4K3 w - - 0 1").unwrap();
             assert_eq!(game_status(&position), GameStatus::Ongoing);
         }
     }

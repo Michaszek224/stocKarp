@@ -130,6 +130,10 @@ impl Position {
         self.en_passant
     }
 
+    pub fn halfmove_clock(&self) -> u8 {
+        self.halfmove_clock
+    }
+
     pub fn make_move(&self, mv: Move) -> Position {
         let mut next = self.clone();
 
