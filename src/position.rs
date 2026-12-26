@@ -176,6 +176,25 @@ impl Position {
         next.castling.remove(CastlingRights::lost_on(mv.to));
         next.castling.remove(CastlingRights::lost_on(mv.from));
 
+        if piece.kind == Kind::King && mv.from.file().abs_diff(mv.to.file()) == 2 {
+            let rank = mv.from.rank();
+            let (rook_from, rook_to) = if mv.to.file() == 2 {
+                (Square::new(0, rank), Square::new(3, rank))
+            } else {
+                (Square::new(7, rank), Square::new(5, rank))
+            };
+
+            next.board
+                .clear(rook_from.expect("Rook square is on the board"));
+            next.board.set(
+                rook_to.expect("Rook square is on the board"),
+                Piece {
+                    kind: Kind::Rook,
+                    color: piece.color,
+                },
+            );
+        }
+
         next
     }
 }
@@ -719,6 +738,130 @@ mod tests {
 
             let next = position.make_move(Move::new(from, to));
             assert_eq!(next.castling.bits, 0b0101);
+        }
+    }
+
+    mod castling_move {
+        use super::*;
+
+        #[test]
+        fn white_kingside() {
+            let position = Position::from_fen("r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1").unwrap();
+
+            let from = Square::parse("e1").unwrap();
+            let to = Square::parse("g1").unwrap();
+            let from_rook = Square::parse("h1").unwrap();
+            let to_rook = Square::parse("f1").unwrap();
+
+            let next = position.make_move(Move::new(from, to));
+
+            assert_eq!(next.board.get(from), None);
+            assert_eq!(
+                next.board.get(to),
+                Some(Piece {
+                    kind: Kind::King,
+                    color: Color::White
+                })
+            );
+            assert_eq!(next.board.get(from_rook), None);
+            assert_eq!(
+                next.board.get(to_rook),
+                Some(Piece {
+                    kind: Kind::Rook,
+                    color: Color::White
+                })
+            );
+            assert_eq!(next.castling.bits, 0b1100);
+        }
+
+        #[test]
+        fn white_queenside() {
+            let position = Position::from_fen("r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1").unwrap();
+
+            let from = Square::parse("e1").unwrap();
+            let to = Square::parse("c1").unwrap();
+            let from_rook = Square::parse("a1").unwrap();
+            let to_rook = Square::parse("d1").unwrap();
+
+            let next = position.make_move(Move::new(from, to));
+
+            assert_eq!(next.board.get(from), None);
+            assert_eq!(
+                next.board.get(to),
+                Some(Piece {
+                    kind: Kind::King,
+                    color: Color::White
+                })
+            );
+            assert_eq!(next.board.get(from_rook), None);
+            assert_eq!(
+                next.board.get(to_rook),
+                Some(Piece {
+                    kind: Kind::Rook,
+                    color: Color::White
+                })
+            );
+            assert_eq!(next.castling.bits, 0b1100);
+        }
+
+        #[test]
+        fn black_kingside() {
+            let position = Position::from_fen("r3k2r/8/8/8/8/8/8/R3K2R b KQkq - 0 1").unwrap();
+
+            let from = Square::parse("e8").unwrap();
+            let to = Square::parse("g8").unwrap();
+            let from_rook = Square::parse("h8").unwrap();
+            let to_rook = Square::parse("f8").unwrap();
+
+            let next = position.make_move(Move::new(from, to));
+
+            assert_eq!(next.board.get(from), None);
+            assert_eq!(
+                next.board.get(to),
+                Some(Piece {
+                    kind: Kind::King,
+                    color: Color::Black
+                })
+            );
+            assert_eq!(next.board.get(from_rook), None);
+            assert_eq!(
+                next.board.get(to_rook),
+                Some(Piece {
+                    kind: Kind::Rook,
+                    color: Color::Black
+                })
+            );
+            assert_eq!(next.castling.bits, 0b0011);
+        }
+
+        #[test]
+        fn black_queenside() {
+            let position = Position::from_fen("r3k2r/8/8/8/8/8/8/R3K2R b KQkq - 0 1").unwrap();
+
+            let from = Square::parse("e8").unwrap();
+            let to = Square::parse("c8").unwrap();
+            let from_rook = Square::parse("a8").unwrap();
+            let to_rook = Square::parse("d8").unwrap();
+
+            let next = position.make_move(Move::new(from, to));
+
+            assert_eq!(next.board.get(from), None);
+            assert_eq!(
+                next.board.get(to),
+                Some(Piece {
+                    kind: Kind::King,
+                    color: Color::Black
+                })
+            );
+            assert_eq!(next.board.get(from_rook), None);
+            assert_eq!(
+                next.board.get(to_rook),
+                Some(Piece {
+                    kind: Kind::Rook,
+                    color: Color::Black
+                })
+            );
+            assert_eq!(next.castling.bits, 0b0011);
         }
     }
 }
