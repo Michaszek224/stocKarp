@@ -6,6 +6,13 @@ use crate::{
     square::Square,
 };
 
+#[derive(Debug, PartialEq, Eq, Clone, Copy)]
+pub enum GameStatus {
+    Ongoing,
+    Checkmate,
+    Stalemate,
+}
+
 const KNIGHT_OFFSETS: [(i8, i8); 8] = [
     (1, 2),
     (-1, 2),
@@ -44,6 +51,27 @@ const QUEEN_DIRECTIONS: [(i8, i8); 8] = [
 ];
 
 const PROMOTION_KINDS: [Kind; 4] = [Kind::Queen, Kind::Rook, Kind::Bishop, Kind::Knight];
+
+pub fn game_status(position: &Position) -> GameStatus {
+    if !legal_moves(position).is_empty() {
+        return GameStatus::Ongoing;
+    }
+
+    let king_sq = position
+        .board()
+        .find_king(position.active_color())
+        .expect("No king on board");
+
+    if is_attacked(
+        position.board(),
+        king_sq,
+        position.active_color().opposite(),
+    ) {
+        GameStatus::Checkmate
+    } else {
+        GameStatus::Stalemate
+    }
+}
 
 fn step_moves(position: &Position, from: Square, offsets: &[(i8, i8)]) -> Vec<Move> {
     let mut results = Vec::new();
@@ -985,6 +1013,39 @@ mod tests {
         fn pat() {
             let position = Position::from_fen("7k/5Q2/6K1/8/8/8/8/8 b - - 0 1").unwrap();
             assert_eq!(legal_moves(&position).len(), 0);
+        }
+    }
+
+    mod game_status {
+
+        use super::*;
+
+        #[test]
+        fn szewczyk() {
+            let position =
+                Position::from_fen("rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3")
+                    .unwrap();
+            assert_eq!(game_status(&position), GameStatus::Checkmate);
+        }
+
+        #[test]
+        fn stalemate() {
+            let position = Position::from_fen("7k/5Q2/6K1/8/8/8/8/8 b - - 0 1").unwrap();
+            assert_eq!(game_status(&position), GameStatus::Stalemate);
+        }
+
+        #[test]
+        fn start_position() {
+            let position =
+                Position::from_fen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1")
+                    .unwrap();
+            assert_eq!(game_status(&position), GameStatus::Ongoing);
+        }
+
+        #[test]
+        fn check_but_not_end() {
+            let position = Position::from_fen("4k3/8/8/8/4r3/8/8/R3K2R w KQ - 0 1").unwrap();
+            assert_eq!(game_status(&position), GameStatus::Ongoing);
         }
     }
 }
