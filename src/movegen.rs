@@ -159,6 +159,50 @@ fn pawn_moves(position: &Position, from: Square) -> Vec<Move> {
     results
 }
 
+fn castling_moves(position: &Position, from: Square) -> Vec<Move> {
+    let mut results = Vec::new();
+    let rank = from.rank();
+    let enemy_color = position.active_color().opposite();
+
+    let b_square = Square::new(1, rank).expect("Square should exist");
+    let c_square = Square::new(2, rank).expect("Square should exist");
+    let d_square = Square::new(3, rank).expect("Square should exist");
+    let e_square = Square::new(4, rank).expect("Square should exist");
+    let f_square = Square::new(5, rank).expect("Square should exist");
+    let g_square = Square::new(6, rank).expect("Square should exist");
+
+    let kingside_castling_rights = position.has_kingside_right();
+    let kingside_squares_between_are_empty =
+        position.board().get(f_square).is_none() && position.board().get(g_square).is_none();
+    let kingside_squares_between_are_not_attacked =
+        !is_attacked(position.board(), e_square, enemy_color)
+            && !is_attacked(position.board(), f_square, enemy_color);
+
+    if kingside_castling_rights
+        && kingside_squares_between_are_empty
+        && kingside_squares_between_are_not_attacked
+    {
+        results.push(Move::new(from, g_square));
+    }
+
+    let queenside_castling_rights = position.has_queenside_right();
+    let queenside_squares_between_are_empty = position.board().get(b_square).is_none()
+        && position.board().get(c_square).is_none()
+        && position.board().get(d_square).is_none();
+    let queenside_squares_between_are_not_attacked =
+        !is_attacked(position.board(), d_square, enemy_color)
+            && !is_attacked(position.board(), e_square, enemy_color);
+
+    if queenside_castling_rights
+        && queenside_squares_between_are_empty
+        && queenside_squares_between_are_not_attacked
+    {
+        results.push(Move::new(from, c_square));
+    }
+
+    results
+}
+
 fn pseudo_legal_moves(position: &Position) -> Vec<Move> {
     let mut results = Vec::new();
     for rank in (0..8).rev() {
@@ -174,7 +218,10 @@ fn pseudo_legal_moves(position: &Position) -> Vec<Move> {
             }
 
             match piece.kind {
-                Kind::King => results.extend(king_moves(position, from)),
+                Kind::King => {
+                    results.extend(king_moves(position, from));
+                    results.extend(castling_moves(position, from));
+                }
                 Kind::Queen => results.extend(queen_moves(position, from)),
                 Kind::Rook => results.extend(rook_moves(position, from)),
                 Kind::Knight => results.extend(knight_moves(position, from)),

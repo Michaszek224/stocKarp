@@ -197,6 +197,20 @@ impl Position {
 
         next
     }
+
+    pub fn has_kingside_right(&self) -> bool {
+        match self.active_color {
+            Color::White => self.castling.has(CastlingRights::WHITE_KINGSIDE),
+            Color::Black => self.castling.has(CastlingRights::BLACK_KINGSIDE),
+        }
+    }
+
+    pub fn has_queenside_right(&self) -> bool {
+        match self.active_color {
+            Color::White => self.castling.has(CastlingRights::WHITE_QUEENSIDE),
+            Color::Black => self.castling.has(CastlingRights::BLACK_QUEENSIDE),
+        }
+    }
 }
 
 impl fmt::Display for Position {
