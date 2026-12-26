@@ -174,13 +174,11 @@ fn castling_moves(position: &Position, from: Square) -> Vec<Move> {
     let kingside_castling_rights = position.has_kingside_right();
     let kingside_squares_between_are_empty =
         position.board().get(f_square).is_none() && position.board().get(g_square).is_none();
-    let kingside_squares_between_are_not_attacked =
-        !is_attacked(position.board(), e_square, enemy_color)
-            && !is_attacked(position.board(), f_square, enemy_color);
 
     if kingside_castling_rights
         && kingside_squares_between_are_empty
-        && kingside_squares_between_are_not_attacked
+        && !is_attacked(position.board(), e_square, enemy_color)
+        && !is_attacked(position.board(), f_square, enemy_color)
     {
         results.push(Move::new(from, g_square));
     }
@@ -189,13 +187,11 @@ fn castling_moves(position: &Position, from: Square) -> Vec<Move> {
     let queenside_squares_between_are_empty = position.board().get(b_square).is_none()
         && position.board().get(c_square).is_none()
         && position.board().get(d_square).is_none();
-    let queenside_squares_between_are_not_attacked =
-        !is_attacked(position.board(), d_square, enemy_color)
-            && !is_attacked(position.board(), e_square, enemy_color);
 
     if queenside_castling_rights
         && queenside_squares_between_are_empty
-        && queenside_squares_between_are_not_attacked
+        && !is_attacked(position.board(), d_square, enemy_color)
+        && !is_attacked(position.board(), e_square, enemy_color)
     {
         results.push(Move::new(from, c_square));
     }
@@ -781,6 +777,65 @@ mod tests {
         #[test]
         fn white_a5_too_far_to_en_passant() {
             assert_moves(pawn_moves, "8/8/8/P2p4/8/8/8/8 w - d6 0 1", "a5", &["a5a6"]);
+        }
+    }
+
+    mod castling_moves {
+        use super::*;
+
+        #[test]
+        fn white_castlings() {
+            assert_moves(
+                castling_moves,
+                "4k3/8/8/8/8/8/8/R3K2R w KQ - 0 1",
+                "e1",
+                &["e1g1", "e1c1"],
+            );
+        }
+
+        #[test]
+        fn white_only_queenside() {
+            assert_moves(
+                castling_moves,
+                "4k3/8/8/8/8/8/8/R3KB1R w KQ - 0 1",
+                "e1",
+                &["e1c1"],
+            );
+        }
+
+        #[test]
+        fn white_king_checked() {
+            assert_moves(
+                castling_moves,
+                "4k3/8/8/8/4r3/8/8/R3K2R w KQ - 0 1",
+                "e1",
+                &[],
+            );
+        }
+
+        #[test]
+        fn white_f1_is_under_attack() {
+            assert_moves(
+                castling_moves,
+                "4k3/8/8/8/5r2/8/8/R3K2R w KQ - 0 1",
+                "e1",
+                &["e1c1"],
+            );
+        }
+
+        #[test]
+        fn white_b1_is_under_attack() {
+            assert_moves(
+                castling_moves,
+                "4k3/8/8/8/1r6/8/8/R3K2R w KQ - 0 1",
+                "e1",
+                &["e1g1", "e1c1"],
+            );
+        }
+
+        #[test]
+        fn white_no_rights() {
+            assert_moves(castling_moves, "4k3/8/8/8/8/8/8/R3K2R w - - 0 1", "e1", &[]);
         }
     }
 
