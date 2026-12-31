@@ -9,7 +9,20 @@ const MATE: i32 = 100_000;
 const INFINITY: i32 = 1_000_000;
 
 pub fn best_move(position: &Position, depth: usize) -> Option<Move> {
-    todo!()
+    let mut best_score = -INFINITY;
+    let mut best_move = None;
+
+    for mv in legal_moves(position) {
+        let next = position.make_move(mv);
+        let nmax = -negamax(&next, depth - 1);
+
+        if nmax > best_score {
+            best_score = nmax;
+            best_move = Some(mv);
+        }
+    }
+
+    best_move
 }
 
 fn negamax(position: &Position, depth: usize) -> i32 {
@@ -39,6 +52,34 @@ fn negamax(position: &Position, depth: usize) -> i32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    mod best_move {
+        use super::*;
+
+        #[test]
+        fn a1a8() {
+            let position = Position::from_fen("6k1/5ppp/8/8/8/8/8/R3K3 w - - 0 1").unwrap();
+            assert_eq!(best_move(&position, 1), Move::parse("a1a8"));
+        }
+
+        #[test]
+        fn d1d5() {
+            let position = Position::from_fen("4k3/8/8/3q4/8/8/8/3RK3 w - - 0 1").unwrap();
+            assert_eq!(best_move(&position, 2), Move::parse("d1d5"));
+        }
+
+        #[test]
+        fn no_move() {
+            let position = Position::from_fen("R5k1/5ppp/8/8/8/8/8/4K3 b - - 0 1").unwrap();
+            assert_eq!(best_move(&position, 1), None);
+        }
+
+        #[test]
+        fn h8h7() {
+            let position = Position::from_fen("7k/5K2/8/8/8/8/8/6Q1 b - - 0 1").unwrap();
+            assert_eq!(best_move(&position, 2), Move::parse("h8h7"));
+        }
+    }
 
     mod negamax {
         use super::*;
