@@ -9,18 +9,27 @@ mod position;
 mod search;
 mod square;
 
-use crate::{movegen::legal_moves, position::Position};
+use crate::{
+    movegen::{GameStatus, game_status},
+    position::Position,
+    search::best_move,
+};
 
 fn main() {
-    let fen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
-    let fen_board = Position::from_fen(fen).expect("Invalid FEN");
+    let start_fen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+    let mut position = Position::from_fen(start_fen).expect("Position should be valid");
 
-    println!("{fen_board}");
+    for _ in 0..200 {
+        if game_status(&position) != GameStatus::Ongoing {
+            break;
+        }
 
-    println!("Moves:");
-    let moves = legal_moves(&fen_board);
-
-    for mv in moves {
-        println!("{mv}");
+        let mv = best_move(&position, 3).expect("ongoing game has a legal move");
+        position = position.make_move(mv);
+        print!("{mv} ");
     }
+    println!();
+
+    println!("{}", position);
+    println!("{:?}", game_status(&position));
 }
