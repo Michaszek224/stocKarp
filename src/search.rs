@@ -9,6 +9,7 @@ const MATE: i32 = 100_000;
 const INFINITY: i32 = 1_000_000;
 
 pub fn best_move(position: &Position, depth: usize) -> Option<Move> {
+    assert!(depth > 0, "Depth must be at least 1");
     let mut best_score = -INFINITY;
     let mut best_move = None;
 
@@ -78,6 +79,13 @@ mod tests {
         fn h8h7() {
             let position = Position::from_fen("7k/5K2/8/8/8/8/8/6Q1 b - - 0 1").unwrap();
             assert_eq!(best_move(&position, 2), Move::parse("h8h7"));
+        }
+
+        #[test]
+        #[should_panic(expected = "Depth must be at least 1")]
+        fn depth_0_panics() {
+            let position = Position::from_fen("7k/5K2/8/8/8/8/8/6Q1 b - - 0 1").unwrap();
+            best_move(&position, 0);
         }
     }
 
