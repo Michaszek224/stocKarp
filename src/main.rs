@@ -6,6 +6,7 @@ mod moves;
 mod perft;
 mod piece;
 mod position;
+mod search;
 mod square;
 
 use crate::{movegen::legal_moves, position::Position};
